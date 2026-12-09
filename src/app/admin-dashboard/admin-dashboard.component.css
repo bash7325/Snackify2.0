@@ -86,7 +86,8 @@ h3 {
 }
 
 .btn-warning {
-  background: linear-gradient(135deg, var(--warning-color), #e0a800);
+  background: linear-gradient(135deg, var(--butter), var(--butter-deep));
+  color: var(--butter-ink);
 }
 
 .btn-danger {
@@ -269,9 +270,10 @@ h3 {
   animation: growBar 0.7s ease-out;
 }
 
+/* The #1 bar is butter yellow so the leader stands out from the red bars */
 .bar-fill.leader {
-  background: linear-gradient(90deg, #ff3b3b, #ff7a59);
-  box-shadow: 0 0 10px rgba(255, 59, 59, 0.45);
+  background: linear-gradient(90deg, var(--butter-deep), var(--butter));
+  box-shadow: 0 0 10px rgba(var(--butter-rgb), 0.5);
 }
 
 @keyframes growBar {
@@ -363,7 +365,7 @@ h3 {
 
 /* Old Requests Highlight */
 .old-request {
-  background-color: rgba(255, 193, 7, 0.05) !important;
+  background-color: rgba(var(--butter-rgb), 0.06) !important;
 }
 
 @keyframes slideIn {
