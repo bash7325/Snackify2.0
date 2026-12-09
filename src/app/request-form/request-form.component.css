@@ -37,6 +37,20 @@ h2 {
   margin-right: 0.5rem;
 }
 
+/* Compact reorder button in the history table (overrides the full-width .btn above) */
+.btn.btn-reorder {
+  width: auto;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.btn.btn-reorder .spinner-border-sm {
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.25rem;
+}
+
 .alert {
   margin-top: 1.5rem;
   border-radius: 8px;

@@ -97,6 +97,20 @@
               title="Delete request">
               🗑️
             </button>
+            <ng-container *ngIf="request.ordered_flag === 1">
+              <button
+                *ngIf="!isAlreadyPending(request); else alreadyPending"
+                (click)="reorder(request)"
+                class="btn btn-sm btn-success btn-reorder"
+                [disabled]="reorderingId !== null"
+                title="Request this item again">
+                <span *ngIf="reorderingId === request.id" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                🔁 Reorder
+              </button>
+              <ng-template #alreadyPending>
+                <span class="badge bg-secondary" title="You already have this item pending">✓ Requested</span>
+              </ng-template>
+            </ng-container>
           </td>
         </tr>
         
@@ -153,6 +167,20 @@
             title="Delete request">
             🗑️ Cancel Request
           </button>
+        </div>
+        <div class="card-actions" *ngIf="request.ordered_flag === 1">
+          <button
+            *ngIf="!isAlreadyPending(request); else alreadyPendingMobile"
+            (click)="reorder(request)"
+            class="btn btn-success btn-sm w-100"
+            [disabled]="reorderingId !== null"
+            title="Request this item again">
+            <span *ngIf="reorderingId === request.id" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            🔁 Reorder
+          </button>
+          <ng-template #alreadyPendingMobile>
+            <button class="btn btn-secondary btn-sm w-100" disabled>✓ Already requested</button>
+          </ng-template>
         </div>
       </div>
     </div>

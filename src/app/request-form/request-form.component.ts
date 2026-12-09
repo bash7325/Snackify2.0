@@ -19,6 +19,7 @@ export class RequestFormComponent implements OnInit {
   showSuccessMessage = false;
   userRequests: SnackRequest[] = [];
   userName: string | null | undefined = null; // Fix the type of userName
+  reorderingId: number | null = null;
 
   constructor(
     private formBuilder: FormBuilder,
@@ -76,6 +77,49 @@ export class RequestFormComponent implements OnInit {
         }
       });
     }
+  }
+
+  private sameItem(a: SnackRequest, b: SnackRequest): boolean {
+    const norm = (v?: string) => (v || '').trim().toLowerCase();
+    return norm(a.snack) === norm(b.snack)
+      && norm(a.drink) === norm(b.drink)
+      && norm(a.misc) === norm(b.misc);
+  }
+
+  // True when the user already has this same item waiting to be ordered
+  isAlreadyPending(request: SnackRequest): boolean {
+    return this.userRequests.some(r =>
+      r.ordered_flag === 0 && r.id !== request.id && this.sameItem(r, request)
+    );
+  }
+
+  reorder(request: SnackRequest) {
+    if (!this.userId || this.reorderingId !== null || this.isAlreadyPending(request)) {
+      return;
+    }
+
+    this.reorderingId = request.id ?? null;
+
+    const requestData: SnackRequest = {
+      user_id: this.userId,
+      snack: request.snack || '',
+      drink: request.drink || '',
+      misc: request.misc || '',
+      link: request.link || '',
+      keep_on_hand: 0
+    };
+
+    this.snackRequestService.createRequest(requestData).subscribe({
+      next: () => {
+        this.reorderingId = null;
+        this.loadUserRequests();
+      },
+      error: (error) => {
+        this.reorderingId = null;
+        console.error('Error reordering request:', error);
+        alert('Failed to reorder item');
+      }
+    });
   }
 
   onSubmit() {
