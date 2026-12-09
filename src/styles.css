@@ -551,3 +551,117 @@ a:hover {
     margin-left: 0;
   }
 }
+
+/* ===== Login and Create Account: shared card ===== */
+.auth-page {
+  padding: 4.5rem 0 2rem;
+}
+
+.auth-card {
+  position: relative;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 3.25rem 1.75rem 1.5rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #2b3035 0%, #353a40 100%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 3px solid var(--butter);
+  box-shadow: var(--shadow-md);
+  animation: auth-in 0.4s ease-out;
+}
+
+/* The butter peeks over the top of the card */
+.auth-butter {
+  position: absolute;
+  top: -52px;
+  left: 50%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+}
+
+.auth-butter::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--butter-rgb), 0.25) 0%, transparent 70%);
+  z-index: -1;
+}
+
+.auth-card h2 {
+  text-align: center;
+  font-size: 1.8rem;
+  margin: 0 0 1.5rem;
+}
+
+.auth-card .form-label {
+  font-weight: 500;
+  margin-bottom: 0.4rem;
+}
+
+.auth-card .form-control {
+  padding: 0.65rem 0.85rem;
+}
+
+.auth-card .form-control:focus {
+  border-color: var(--butter);
+  box-shadow: 0 0 0 0.2rem rgba(var(--butter-rgb), 0.25);
+}
+
+.auth-hint {
+  color: var(--text-secondary) !important;
+}
+
+.auth-submit {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.8rem;
+  font-size: 1.1rem;
+}
+
+.auth-card .alert {
+  border-radius: 8px;
+  margin-bottom: 0;
+}
+
+.auth-card .alert-success {
+  margin: 0 0 1rem;
+}
+
+.auth-switch {
+  margin: 1.25rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+.auth-switch a {
+  color: var(--primary-color);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}
+
+@keyframes auth-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card { animation: none; }
+}
+
+@media (max-width: 576px) {
+  .auth-page {
+    padding-top: 4rem;
+  }
+
+  .auth-card {
+    padding: 3rem 1.25rem 1.25rem;
+  }
+}

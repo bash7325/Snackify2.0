@@ -1,40 +1,38 @@
-<div class="container">
-    <div class="row justify-content-center">
-      <div class="col-md-6">
-        <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="card p-4 mt-5">
-          <h2 class="text-center mb-4">Create Account</h2>
-  
-          <div class="mb-3">
-            <label for="username" class="form-label">Username:</label>
-            <input type="text" class="form-control" id="username" formControlName="username" required>
-          </div>
-          
-          <div class="mb-3">
-            <label for="password" class="form-label">Password:</label>
-            <input type="password" class="form-control" id="password" formControlName="password" required>
-            <small class="form-text" style="color: #666;">Minimum 6 characters</small>
-          </div>
+<div class="container auth-page">
+  <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="auth-card">
+    <div class="auth-butter"><app-butter mode="float" [size]="84"></app-butter></div>
+    <h2>Create Account</h2>
 
-          <div class="mb-3">
-            <label for="confirmPassword" class="form-label">Confirm Password:</label>
-            <input type="password" class="form-control" id="confirmPassword" formControlName="confirmPassword" required
-                   [class.is-invalid]="passwordMismatch">
-            <div class="invalid-feedback" *ngIf="passwordMismatch">
-              Passwords do not match
-            </div>
-          </div>
+    <div class="mb-3">
+      <label for="username" class="form-label">Username:</label>
+      <input type="text" class="form-control" id="username" formControlName="username" autocomplete="username" required>
+    </div>
 
-          <div class="mb-3">
-            <label for="name" class="form-label">Your Real Name:</label>
-            <input type="text" class="form-control" id="name" formControlName="name" required>
-          </div>
-  
-          <button type="submit" class="btn btn-danger" [disabled]="!registerForm.valid">Create Account</button>
-          <div *ngIf="registerError" class="alert alert-danger mt-3" role="alert">
-            {{ registerError }}
-          </div>
-        </form>
+    <div class="mb-3">
+      <label for="password" class="form-label">Password:</label>
+      <input type="password" class="form-control" id="password" formControlName="password" autocomplete="new-password" required>
+      <small class="form-text auth-hint">Minimum 6 characters</small>
+    </div>
+
+    <div class="mb-3">
+      <label for="confirmPassword" class="form-label">Confirm Password:</label>
+      <input type="password" class="form-control" id="confirmPassword" formControlName="confirmPassword" autocomplete="new-password" required
+             [class.is-invalid]="passwordMismatch">
+      <div class="invalid-feedback" *ngIf="passwordMismatch">
+        Passwords do not match
       </div>
     </div>
-  </div>
-  
+
+    <div class="mb-3">
+      <label for="name" class="form-label">Your Real Name:</label>
+      <input type="text" class="form-control" id="name" formControlName="name" autocomplete="name" required>
+    </div>
+
+    <button type="submit" class="btn btn-danger auth-submit" [disabled]="!registerForm.valid">Create Account</button>
+    <div *ngIf="registerError" class="alert alert-danger mt-3" role="alert">
+      {{ registerError }}
+    </div>
+
+    <p class="auth-switch">Already signed up? <a routerLink="/login">Login</a></p>
+  </form>
+</div>

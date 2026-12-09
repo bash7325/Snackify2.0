@@ -1,28 +1,28 @@
-<div class="container">
-  <div class="row justify-content-center"> <div class="col-md-6"> 
-    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="card p-4 mt-5">
-      <h2 class="text-center mb-4">Login</h2>
+<div class="container auth-page">
+  <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="auth-card">
+    <div class="auth-butter"><app-butter mode="float" [size]="84"></app-butter></div>
+    <h2>Login</h2>
 
-      <div *ngIf="successMessage" class="alert alert-success" role="alert">
-        {{ successMessage }}
-      </div>
+    <div *ngIf="successMessage" class="alert alert-success" role="alert">
+      {{ successMessage }}
+    </div>
 
-      <div class="mb-3">
-        <label for="username" class="form-label">Username:</label>
-        <input type="text" class="form-control" id="username" formControlName="username" required>
-      </div>
-      
-      <div class="mb-3">
-        <label for="password" class="form-label">Password:</label>
-        <input type="password" class="form-control" id="password" formControlName="password" required>
-      </div>
+    <div class="mb-3">
+      <label for="username" class="form-label">Username:</label>
+      <input type="text" class="form-control" id="username" formControlName="username" autocomplete="username" required>
+    </div>
 
-      <button type="submit" class="btn btn-danger" [disabled]="!loginForm.valid">Login</button>
+    <div class="mb-3">
+      <label for="password" class="form-label">Password:</label>
+      <input type="password" class="form-control" id="password" formControlName="password" autocomplete="current-password" required>
+    </div>
 
-      <div *ngIf="loginError" class="alert alert-danger mt-3" role="alert">
-        {{ loginError }}
-      </div>
-    </form>
-  </div>
-  </div>
+    <button type="submit" class="btn btn-danger auth-submit" [disabled]="!loginForm.valid">Login</button>
+
+    <div *ngIf="loginError" class="alert alert-danger mt-3" role="alert">
+      {{ loginError }}
+    </div>
+
+    <p class="auth-switch">New to the App? <a routerLink="/register">Create Account</a></p>
+  </form>
 </div>

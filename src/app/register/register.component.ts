@@ -50,7 +50,8 @@ export class RegisterComponent {
           this.router.navigate(['/login'], { queryParams: { registered: 'true' } });
         },
         error: (error) => {
-          this.registerError = error.message || 'Registration failed';
+          // Show the server's message (e.g. "Username already exists"), not Angular's "Http failure response..." text
+          this.registerError = error.error?.error || 'Registration failed';
         }
       });
     }

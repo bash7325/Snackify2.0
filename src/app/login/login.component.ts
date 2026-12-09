@@ -57,7 +57,8 @@ export class LoginComponent implements OnInit {
       ).subscribe(
         () => {/* Handle success (if needed) */},
         error => {
-          this.loginError = error.message || 'Invalid username or password';
+          // Show the server's message (e.g. "Invalid username or password"), not Angular's "Http failure response..." text
+          this.loginError = error.error?.error || 'Invalid username or password';
         }
       );
     }
