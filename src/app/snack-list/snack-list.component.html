@@ -1,125 +1,102 @@
 <div class="container mt-5 mb-5">
-    <h1 class="text-center">Snack List</h1>
-  
-    <div *ngIf="loading" class="loading-container">
-      <div class="spinner-border" role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-      <p class="mt-3">Loading requests...</p>
-    </div>
-  
-    <div *ngIf="error" class="alert alert-danger" role="alert">
-      <strong>Error:</strong> {{ error }}
-    </div>
-  
-    <div class="table-container" *ngIf="!loading && !error">
-    <!-- Desktop Table View -->
-    <table class="table table-striped">
-      <thead>
-        <tr>
-          <th>Status</th>
-          <th title="Want it too? Tap Me too">🙋 Me too</th>
-          <th>Name</th>
-          <th>Item</th>
-          <th>Link</th>
-          <th>Date Requested</th>
-          <th>Date Ordered</th> 
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let request of snackRequests" [class.ordered-row]="request.ordered_flag === 1">
-          <td>
-            <span *ngIf="request.ordered_flag === 1" class="badge bg-success" title="Your snack has been ordered!">
-              ✓ Ordered
-            </span>
-            <span *ngIf="request.ordered_flag === 0" class="badge bg-warning text-dark">
-              ⏳ Pending
-            </span>
-          </td>
-          <td>
-            <ng-container *ngTemplateOutlet="voteControl; context: { $implicit: request }"></ng-container>
-          </td>
-          <td>{{ request.user_name }}</td>
-          <td class="item-cell"><app-item-label [request]="request"></app-item-label></td>
-          <td><a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer">
-               View Link 
-             </a></td>
-          <td>{{ request.created_at | date:'shortDate' }}</td>
-          <td>
-            <span *ngIf="request.ordered_at">
-              {{ request.ordered_at | date:'shortDate' }}
-              <span class="text-success ms-1" *ngIf="request.ordered_flag === 1">🎉</span>
-            </span>
-            <span *ngIf="!request.ordered_at" class="text-muted">—</span>
-          </td> 
-        </tr>
-      </tbody>
-    </table>
+  <h1 class="text-center">Snack List</h1>
 
-    <!-- Mobile Card View -->
-    <div class="mobile-card-view">
-      <div *ngFor="let request of snackRequests" 
-           class="request-card" 
-           [class.ordered]="request.ordered_flag === 1">
-        <div class="card-header">
-          <span class="card-title">{{ request.user_name }}</span>
-          <span *ngIf="request.ordered_flag === 1" class="badge bg-success">
-            ✓ Ordered
-          </span>
-          <span *ngIf="request.ordered_flag === 0" class="badge bg-warning text-dark">
-            ⏳ Pending
-          </span>
-        </div>
-        <div class="card-row">
-          <span class="card-label">Item:</span>
-          <span class="card-value"><app-item-label [request]="request"></app-item-label></span>
-        </div>
-        <div class="card-row" *ngIf="request.link">
-          <span class="card-label">Link:</span>
-          <span class="card-value">
-            <a [href]="request.link" target="_blank" rel="noopener noreferrer">View Link</a>
-          </span>
-        </div>
-        <div class="card-row">
-          <span class="card-label">Requested:</span>
-          <span class="card-value">{{ request.created_at | date:'shortDate' }}</span>
-        </div>
-        <div class="card-row" *ngIf="request.ordered_at">
-          <span class="card-label">Ordered:</span>
-          <span class="card-value">
-            {{ request.ordered_at | date:'shortDate' }}
-            <span *ngIf="request.ordered_flag === 1">🎉</span>
-          </span>
-        </div>
-        <div class="card-actions" *ngIf="canVote(request) || request.vote_count">
-          <ng-container *ngTemplateOutlet="voteControl; context: { $implicit: request }"></ng-container>
-        </div>
-      </div>
+  <div *ngIf="loading" class="loading-container">
+    <div class="spinner-border" role="status">
+      <span class="visually-hidden">Loading...</span>
     </div>
-
-    <!-- "Me too" button, or just the count for your own / already-ordered requests -->
-    <ng-template #voteControl let-request>
-      <button *ngIf="canVote(request); else voteCount"
-              type="button"
-              class="btn btn-sm vote-btn"
-              [class.voted]="request.voted_by_me"
-              [disabled]="votingIds.has(request.id)"
-              [attr.aria-pressed]="!!request.voted_by_me"
-              (click)="toggleVote(request)"
-              [title]="request.voted_by_me ? 'Tap to take back your vote' : 'I want this too!'">
-        <span class="vote-emoji">🙋</span>
-        <span>{{ request.voted_by_me ? 'Me too!' : 'Me too' }}</span>
-        <span class="vote-count" *ngIf="request.vote_count">{{ request.vote_count }}</span>
-      </button>
-      <ng-template #voteCount>
-        <span *ngIf="request.vote_count; else noVotes" class="vote-tally"
-              [title]="request.vote_count + (request.vote_count === 1 ? ' person wants' : ' people want') + ' this too'">
-          🙋 {{ request.vote_count }}
-        </span>
-      </ng-template>
-      <ng-template #noVotes><span class="text-muted">—</span></ng-template>
-    </ng-template>
-
-    <p class="text-center" *ngIf="snackRequests.length === 0">No snack requests found.</p>
-    </div>
+    <p class="mt-3">Loading requests...</p>
   </div>
+
+  <div *ngIf="error" class="alert alert-danger" role="alert">
+    <strong>Error:</strong> {{ error }}
+  </div>
+
+  <ng-container *ngIf="!loading && !error">
+    <!-- Waiting to be ordered -->
+    <section class="board-section">
+      <div class="section-head">
+        <h2>⏳ Waiting to be ordered <span class="section-count">{{ waiting.length }}</span></h2>
+        <p class="section-hint" *ngIf="waiting.length">Want something on here too? Tap 🙋 Me too and it moves up the list.</p>
+      </div>
+
+      <div class="waiting-grid" *ngIf="waiting.length; else allFed">
+        <article *ngFor="let request of waiting" class="waiting-card"
+                 [class.most-wanted]="isMostWanted(request)" [class.mine]="isMine(request)">
+          <div class="card-tags">
+            <span *ngIf="isMostWanted(request)" class="tag tag-hot">🔥 Most wanted</span>
+            <span *ngIf="isMine(request)" class="tag tag-mine">Yours</span>
+            <span *ngIf="request.keep_on_hand === 1" class="tag" title="Kept stocked all the time">🔖 Staple</span>
+          </div>
+
+          <div class="waiting-item"><app-item-label [request]="request"></app-item-label></div>
+
+          <div class="waiting-meta">
+            {{ request.user_name }} ·
+            <span [title]="(request.created_at | date:'medium') || ''">
+              {{ timeAgo(request.created_at) || (request.created_at | date:'MMM d') }}
+            </span>
+            <a *ngIf="request.link" [href]="request.link" target="_blank" rel="noopener noreferrer" class="ms-1">· View link ↗</a>
+          </div>
+
+          <div class="waiting-actions">
+            <ng-container *ngTemplateOutlet="voteControl; context: { $implicit: request }"></ng-container>
+          </div>
+        </article>
+      </div>
+
+      <ng-template #allFed>
+        <div class="empty-state">🎉 Nothing waiting. Everyone's fed!</div>
+      </ng-template>
+    </section>
+
+    <!-- Recently arrived -->
+    <section class="board-section" *ngIf="arrived.length">
+      <div class="section-head">
+        <h2>🎉 Recently arrived <span class="section-count">{{ arrived.length }}</span></h2>
+      </div>
+
+      <ul class="arrived-list">
+        <li *ngFor="let request of visibleArrived" class="arrived-row">
+          <span class="arrived-check" aria-hidden="true">✓</span>
+          <div class="arrived-main">
+            <app-item-label [request]="request"></app-item-label>
+            <span class="arrived-by">for {{ request.user_name }}</span>
+          </div>
+          <span class="arrived-date" [title]="(request.ordered_at | date:'medium') || ''">
+            {{ request.ordered_at ? (timeAgo(request.ordered_at) || (request.ordered_at | date:'MMM d')) : '' }}
+          </span>
+        </li>
+      </ul>
+
+      <button *ngIf="arrived.length > arrivedPreviewCount" type="button" class="show-more"
+              (click)="showAllArrived = !showAllArrived">
+        {{ showAllArrived ? 'Show fewer' : 'Show all ' + arrived.length }}
+      </button>
+    </section>
+  </ng-container>
+
+  <!-- "Me too" button, or just the count for your own requests -->
+  <ng-template #voteControl let-request>
+    <button *ngIf="canVote(request); else voteCount"
+            type="button"
+            class="btn btn-sm vote-btn"
+            [class.voted]="request.voted_by_me"
+            [disabled]="votingIds.has(request.id)"
+            [attr.aria-pressed]="!!request.voted_by_me"
+            (click)="toggleVote(request)"
+            [title]="request.voted_by_me ? 'Tap to take back your vote' : 'I want this too!'">
+      <span class="vote-emoji">🙋</span>
+      <span>{{ request.voted_by_me ? 'Me too!' : 'Me too' }}</span>
+      <span class="vote-count" *ngIf="request.vote_count">{{ request.vote_count }}</span>
+    </button>
+    <ng-template #voteCount>
+      <span class="vote-tally">
+        <ng-container *ngIf="request.vote_count; else noVotes">
+          🙋 {{ request.vote_count }} {{ request.vote_count === 1 ? 'person wants' : 'people want' }} this too
+        </ng-container>
+        <ng-template #noVotes>No "Me too" votes yet</ng-template>
+      </span>
+    </ng-template>
+  </ng-template>
+</div>

@@ -1,98 +1,8 @@
 h1 {
-  margin-bottom: 3rem;
+  margin-bottom: 2.5rem;
   text-align: center;
   animation: fadeIn 0.6s ease-in;
   color: var(--text-primary);
-}
-
-.table-container {
-  overflow-x: auto;
-  overflow-y: auto;
-  max-height: 600px;
-  border-radius: 12px;
-  box-shadow: var(--shadow-md);
-  margin-bottom: 3rem;
-  width: 100%;
-}
-
-.table {
-  table-layout: auto;
-  width: max-content;
-  min-width: 100%;
-}
-
-.table {
-  margin-bottom: 0;
-  background-color: var(--card-bg) !important;
-}
-
-.table th {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background: linear-gradient(135deg, #2b3035 0%, #353a40 100%) !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-  color: var(--text-primary) !important;
-  font-weight: 600;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  letter-spacing: 0.5px;
-  padding: 0.5rem;
-  white-space: nowrap;
-}
-
-.table tbody tr {
-  background-color: var(--card-bg) !important;
-  transition: none !important;
-  transform: none !important;
-  will-change: auto !important;
-  animation: none !important;
-}
-
-.table tbody tr:hover {
-  transition: none !important;
-  transform: none !important;
-  animation: none !important;
-}
-
-.table tbody tr * {
-  transition: none !important;
-  transform: none !important;
-}
-
-.table td {
-  color: var(--text-primary) !important;
-  vertical-align: middle;
-  background-color: transparent !important;
-  font-size: 0.85rem;
-  padding: 0.5rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 200px;
-}
-
-.table td a {
-  color: var(--primary-color) !important;
-  font-weight: 500;
-  transition: var(--transition);
-}
-
-.table td a:hover {
-  color: #ff6b7a !important;
-  text-decoration: none;
-}
-
-.table-striped tbody tr:nth-of-type(odd) {
-  background-color: rgba(255, 255, 255, 0.02) !important;
-  transition: none !important;
-  transform: none !important;
-}
-
-.table-striped tbody tr:nth-of-type(odd):hover {
-  background-color: rgba(220, 53, 69, 0.15) !important;
-  transition: none !important;
-  transform: none !important;
 }
 
 .loading-container {
@@ -112,34 +22,198 @@ h1 {
   animation: fadeIn 0.3s ease-in;
 }
 
-.text-center p {
-  color: var(--text-secondary);
-  font-size: 1.1rem;
-  padding: 2rem;
-}
-
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-/* Ordered item notification styles */
-.ordered-row {
-  background-color: rgba(25, 135, 84, 0.1) !important;
+/* Board sections */
+.board-section {
+  margin-bottom: 3rem;
 }
 
-.ordered-row:hover {
-  background-color: rgba(25, 135, 84, 0.15) !important;
+.section-head {
+  margin-bottom: 1rem;
 }
 
-.badge {
+.section-head h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.section-count {
   font-size: 0.85rem;
-  padding: 0.35em 0.65em;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+}
+
+.section-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+/* Waiting cards */
+.waiting-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.waiting-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2b3035 0%, #353a40 100%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 3px solid rgba(255, 193, 7, 0.7);
+  box-shadow: var(--shadow-md);
+  animation: fadeIn 0.4s ease-in;
+}
+
+.waiting-card.most-wanted {
+  border-color: rgba(255, 59, 59, 0.5);
+  border-top-color: var(--primary-color);
+  box-shadow: 0 0 18px rgba(255, 59, 59, 0.25);
+}
+
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.card-tags:empty {
+  display: none;
+}
+
+.tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+}
+
+.tag-hot {
+  background: rgba(255, 59, 59, 0.18);
+  color: #ff6b6b;
+}
+
+.tag-mine {
+  background: rgba(13, 202, 240, 0.15);
+  color: #6edff6;
+}
+
+.waiting-item {
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.waiting-meta {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.waiting-meta a,
+.arrived-list a {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+.waiting-actions {
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+.empty-state {
+  padding: 2rem;
+  text-align: center;
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+  border: 1px dashed rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+}
+
+/* Recently arrived */
+.arrived-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 12px;
+  background: var(--card-bg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.arrived-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.arrived-row:last-child {
+  border-bottom: none;
+}
+
+.arrived-check {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #75b798;
+  background: rgba(25, 135, 84, 0.2);
+}
+
+.arrived-main {
+  flex-grow: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.arrived-by {
+  margin-left: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.arrived-date {
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.show-more {
+  margin-top: 0.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--primary-color);
   font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.show-more:hover {
+  text-decoration: underline;
 }
 
 /* "Me too" votes */
@@ -147,8 +221,8 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.2rem 0.6rem;
-  font-size: 0.8rem;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.85rem;
   font-weight: 600;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.25);
@@ -190,10 +264,8 @@ h1 {
 }
 
 .vote-tally {
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.85rem;
   color: var(--text-secondary);
-  white-space: nowrap;
 }
 
 @keyframes wave {
@@ -203,94 +275,19 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vote-btn.voted .vote-emoji { animation: none; }
+  .vote-btn.voted .vote-emoji,
+  .waiting-card { animation: none; }
 }
 
-/* Mobile-optimized card view */
-@media (max-width: 768px) {
-  .table-container {
-    max-height: none;
-    box-shadow: none;
-    border-radius: 0;
-  }
-
-  .table {
-    display: none;
-  }
-
-  .mobile-card-view {
-    display: block !important;
-  }
-
-  .request-card {
-    background: var(--card-bg);
-    border-radius: 12px;
-    padding: 1rem;
-    margin-bottom: 1rem;
-    box-shadow: var(--shadow-md);
-    border-left: 4px solid var(--primary-color);
-  }
-
-  .request-card.ordered {
-    border-left-color: #198754;
-    background: linear-gradient(135deg, rgba(25, 135, 84, 0.05) 0%, var(--card-bg) 100%);
-  }
-
-  .card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 0.75rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  .card-title {
-    font-weight: 600;
-    font-size: 1rem;
-    color: var(--text-primary);
-  }
-
-  .card-row {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 0.5rem;
-    font-size: 0.9rem;
-  }
-
-  .card-label {
-    font-weight: 500;
-    color: var(--text-secondary);
-  }
-
-  .card-value {
-    color: var(--text-primary);
-    text-align: right;
-    word-break: break-word;
-    max-width: 60%;
-  }
-
-  .card-value a {
-    color: var(--primary-color);
-    text-decoration: none;
-  }
-
-  .card-actions {
-    margin-top: 0.75rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  .card-actions .vote-btn {
+@media (max-width: 576px) {
+  .waiting-actions .vote-btn {
     width: 100%;
     justify-content: center;
-    padding: 0.45rem;
-    font-size: 0.9rem;
+    padding: 0.5rem;
   }
-}
 
-@media (min-width: 769px) {
-  .mobile-card-view {
-    display: none !important;
+  .arrived-by {
+    display: block;
+    margin-left: 0;
   }
 }
