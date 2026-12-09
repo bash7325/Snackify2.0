@@ -2,10 +2,67 @@ const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
 const bcrypt = require('bcrypt'); // For password hashing
+const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const { db, isProduction } = require('./db-config');
 
 const app = express();
 const port = process.env.PORT || 3000;
+
+// ----- Auth -----
+// Logins are signed with JWT_SECRET. Without it, a random secret is used,
+// which works but logs everyone out whenever the server restarts.
+const JWT_SECRET = process.env.JWT_SECRET || (() => {
+    console.warn('JWT_SECRET is not set: using a temporary secret. Everyone will be logged out when the server restarts.');
+    return crypto.randomBytes(32).toString('hex');
+})();
+const TOKEN_LIFETIME = '30d';
+
+const findUserById = (id) => new Promise((resolve, reject) => {
+    db.get('SELECT id, username, name, role FROM users WHERE id = ?', [id], (err, row) => {
+        if (err) reject(err);
+        else resolve(row);
+    });
+});
+
+const isAdmin = (user) => !!user && user.role === 'Admin';
+
+// Requires a valid login token. Loads the user fresh from the database so
+// role changes and deleted accounts take effect immediately.
+const requireAuth = async (req, res, next) => {
+    const header = req.headers.authorization || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+    if (!token) {
+        return res.status(401).json({ error: 'Please log in' });
+    }
+
+    let payload;
+    try {
+        payload = jwt.verify(token, JWT_SECRET);
+    } catch (err) {
+        return res.status(401).json({ error: 'Your session has expired, please log in again' });
+    }
+
+    try {
+        const user = await findUserById(Number(payload.sub));
+        if (!user) {
+            return res.status(401).json({ error: 'Please log in' });
+        }
+        req.user = user;
+        next();
+    } catch (err) {
+        console.error('Error checking login:', err.message);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+// Use after requireAuth on admin-only routes
+const requireAdmin = (req, res, next) => {
+    if (!isAdmin(req.user)) {
+        return res.status(403).json({ error: 'Admins only' });
+    }
+    next();
+};
 
 // Middleware
 const corsOptions = {
@@ -44,9 +101,13 @@ app.get('/', (req, res) => {
 // Registration Route
 app.post('/api/register', async (req, res) => {
     try {
-      const { username, password, role, name } = req.body;
+      const { username, password, name } = req.body;
       console.log("Received registration request for username:", username);
-  
+
+      if (!username || !password || !name) {
+        return res.status(400).json({ error: 'Username, password and name are required' });
+      }
+
       // Check if username already exists (using await to ensure query completes)
       const existingUser = await new Promise((resolve, reject) => {
         db.get('SELECT * FROM users WHERE username = ?', [username], (err, row) => {
@@ -65,16 +126,17 @@ app.post('/api/register', async (req, res) => {
       const saltRounds = 10;
       const hashedPassword = await bcrypt.hash(password, saltRounds);
   
-      // Insert user into the database
+      // Insert user into the database. New accounts are always regular users;
+      // an admin can promote them from the dashboard.
       db.run(
         'INSERT INTO users (username, password, role, name) VALUES (?, ?, ?, ?)',
-        [username, hashedPassword, role, name],
-        function (err) { // Add callback for logging
+        [username, hashedPassword, 'user', name],
+        function (err) {
           if (err) {
             console.error('Error inserting user:', err.message);
-          } else {
-            console.log('User registered successfully', this.lastID);
+            return res.status(500).json({ error: 'Registration failed' });
           }
+          console.log('User registered successfully', this.lastID);
           res.status(201).json({ message: 'User registered successfully', userId: this.lastID });
         }
       );
@@ -85,7 +147,7 @@ app.post('/api/register', async (req, res) => {
     }
   });
   
-app.get('/api/requests', (req, res) => {
+app.get('/api/requests', requireAuth, (req, res) => {
   db.all(`
   SELECT sr.*, u.name AS user_name
   FROM snack_requests sr
@@ -102,8 +164,11 @@ app.get('/api/requests', (req, res) => {
   });
 });
 
-app.get('/api/requests/user/:userId', (req, res) => {
-  const userId = req.params.userId;
+app.get('/api/requests/user/:userId', requireAuth, (req, res) => {
+  const userId = Number(req.params.userId);
+  if (userId !== req.user.id && !isAdmin(req.user)) {
+    return res.status(403).json({ error: 'You can only view your own requests' });
+  }
 
   db.all('SELECT * FROM snack_requests WHERE user_id = ? ORDER BY created_at desc', [userId], (err, rows) => {
     if (err) {
@@ -116,9 +181,11 @@ app.get('/api/requests/user/:userId', (req, res) => {
 });
 
   
-app.post('/api/requests', async (req, res) => {
+app.post('/api/requests', requireAuth, async (req, res) => {
   try {
-      const { user_id, snack, drink, misc, link } = req.body;
+      // Requests are always created for the logged-in user
+      const user_id = req.user.id;
+      const { snack, drink, misc, link } = req.body;
       console.log('Received snack request:', req.body);
 
         const isProduction = process.env.DATABASE_URL !== undefined;
@@ -149,7 +216,7 @@ app.post('/api/requests', async (req, res) => {
 });
 
 
-  app.put('/api/requests/:id/order', (req, res) => {
+  app.put('/api/requests/:id/order', requireAuth, requireAdmin, (req, res) => {
     const requestId = req.params.id;
     const newOrderedStatus = req.body.ordered ? 1 : 0; // Convert boolean to 1 or 0
   
@@ -166,7 +233,7 @@ app.post('/api/requests', async (req, res) => {
     });
   });
 
-  app.put('/api/requests/:id/keep', (req, res) => {
+  app.put('/api/requests/:id/keep', requireAuth, requireAdmin, (req, res) => {
     const requestId = req.params.id;
     const keepOnHand = req.body.keep_on_hand ? 1 : 0;
   
@@ -181,21 +248,36 @@ app.post('/api/requests', async (req, res) => {
   });
   
 
-  app.delete('/api/requests/:id', (req, res) => {
+  // Admins can delete any request; users can cancel their own pending ones
+  app.delete('/api/requests/:id', requireAuth, (req, res) => {
     const requestId = req.params.id;
-  
-    db.run('DELETE FROM snack_requests WHERE id = ?', [requestId], function(err) {
+
+    db.get('SELECT user_id, ordered_flag FROM snack_requests WHERE id = ?', [requestId], (err, request) => {
       if (err) {
-        console.error('Error deleting request:', err.message);
-        res.status(500).json({ error: 'Failed to delete snack request' });
-      } else {
-        res.json({ message: 'Snack request deleted successfully' });
+        console.error('Error finding request:', err.message);
+        return res.status(500).json({ error: 'Failed to delete snack request' });
       }
+      if (!request) {
+        return res.status(404).json({ error: 'Request not found' });
+      }
+      const ownPending = request.user_id === req.user.id && Number(request.ordered_flag) === 0;
+      if (!isAdmin(req.user) && !ownPending) {
+        return res.status(403).json({ error: 'You can only cancel your own pending requests' });
+      }
+
+      db.run('DELETE FROM snack_requests WHERE id = ?', [requestId], function(err) {
+        if (err) {
+          console.error('Error deleting request:', err.message);
+          res.status(500).json({ error: 'Failed to delete snack request' });
+        } else {
+          res.json({ message: 'Snack request deleted successfully' });
+        }
+      });
     });
   });
 
   // Get pending request count
-  app.get('/api/requests/pending/count', (req, res) => {
+  app.get('/api/requests/pending/count', requireAuth, requireAdmin, (req, res) => {
     db.get('SELECT COUNT(*) as count FROM snack_requests WHERE ordered_flag = 0', (err, row) => {
       if (err) {
         console.error('Error fetching pending count:', err.message);
@@ -228,7 +310,8 @@ app.post('/api/login', async (req, res) => {
         if (passwordMatch) {
             // Login successful - send relevant user data, excluding the password hash
             const { password: _passwordHash, ...user } = row;
-            res.json(user);
+            const token = jwt.sign({ sub: String(user.id) }, JWT_SECRET, { expiresIn: TOKEN_LIFETIME });
+            res.json({ ...user, token });
         } else {
             res.status(401).json({ error: 'Invalid username or password' });
         }
@@ -241,7 +324,7 @@ app.post('/api/login', async (req, res) => {
 
 // User Management Routes (Admin only)
 // Get all users
-app.get('/api/users', async (req, res) => {
+app.get('/api/users', requireAuth, requireAdmin, async (req, res) => {
     console.log('GET /api/users endpoint hit');
     try {
         const users = await new Promise((resolve, reject) => {
@@ -265,7 +348,7 @@ app.get('/api/users', async (req, res) => {
 });
 
 // Update user details (name, role)
-app.put('/api/users/:id', async (req, res) => {
+app.put('/api/users/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
         const userId = req.params.id;
         const { name, role } = req.body;
@@ -285,7 +368,7 @@ app.put('/api/users/:id', async (req, res) => {
 });
 
 // Reset user password (Admin only)
-app.put('/api/users/:id/reset-password', async (req, res) => {
+app.put('/api/users/:id/reset-password', requireAuth, requireAdmin, async (req, res) => {
     try {
         const userId = req.params.id;
         const { newPassword } = req.body;
@@ -312,7 +395,7 @@ app.put('/api/users/:id/reset-password', async (req, res) => {
 });
 
 // Delete user
-app.delete('/api/users/:id', async (req, res) => {
+app.delete('/api/users/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
         const userId = req.params.id;
 

@@ -32,6 +32,9 @@ export class LoginComponent implements OnInit {
       if (params['registered'] === 'true') {
         this.successMessage = 'Account created successfully! You can now login.';
       }
+      if (params['expired'] === 'true') {
+        this.loginError = 'Your session has expired. Please log in again.';
+      }
     });
   }
 

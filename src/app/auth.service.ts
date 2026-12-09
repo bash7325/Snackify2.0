@@ -12,7 +12,27 @@ import { environment } from '../environments/environment';
 export class AuthService {
   private apiUrl = environment.apiUrl;
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) {
+    // Sessions saved before login tokens existed can't talk to the API anymore,
+    // so treat them as logged out and let the user sign in again.
+    const stored = this.readStoredUser();
+    if (stored && !stored.token) {
+      this.logout();
+    }
+  }
+
+  private readStoredUser(): User | null {
+    try {
+      const userString = localStorage.getItem('user');
+      return userString ? JSON.parse(userString) as User : null;
+    } catch {
+      return null;
+    }
+  }
+
+  getToken(): string | null {
+    return this.readStoredUser()?.token ?? null;
+  }
 
   register(userData: any): Observable<any> {
     console.log('Registering user:', userData.username);
@@ -49,8 +69,7 @@ export class AuthService {
   }
 
   getUser(): Observable<User | null> {
-    const userString = localStorage.getItem('user');
-    let user = userString ? JSON.parse(userString) as User : null;
+    let user = this.readStoredUser();
     // Clean up sessions saved before the login response stopped including the hash
     if (user && 'password' in user) {
       user = this.withoutPassword(user);
