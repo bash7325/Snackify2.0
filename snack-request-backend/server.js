@@ -45,7 +45,7 @@ app.get('/', (req, res) => {
 app.post('/api/register', async (req, res) => {
     try {
       const { username, password, role, name } = req.body;
-      console.log("Received registration request:", req.body);  // Log the full request body
+      console.log("Received registration request for username:", username);
   
       // Check if username already exists (using await to ensure query completes)
       const existingUser = await new Promise((resolve, reject) => {
@@ -226,8 +226,9 @@ app.post('/api/login', async (req, res) => {
         
         const passwordMatch = await bcrypt.compare(password, row.password); 
         if (passwordMatch) {
-            // Login successful - send relevant user data, excluding password
-            res.json(row);
+            // Login successful - send relevant user data, excluding the password hash
+            const { password: _passwordHash, ...user } = row;
+            res.json(user);
         } else {
             res.status(401).json({ error: 'Invalid username or password' });
         }
