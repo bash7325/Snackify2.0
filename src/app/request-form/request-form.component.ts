@@ -5,6 +5,7 @@ import { AuthService } from '../auth.service';
 import { Router } from '@angular/router';
 import { SnackRequest } from '../snack-request';
 import { User } from '../user'; //I probably dont need this anymore
+import { launchConfetti } from '../confetti';
 
 @Component({
   selector: 'app-request-form',
@@ -112,6 +113,7 @@ export class RequestFormComponent implements OnInit {
     this.snackRequestService.createRequest(requestData).subscribe({
       next: () => {
         this.reorderingId = null;
+        launchConfetti();
         this.loadUserRequests();
       },
       error: (error) => {
@@ -162,9 +164,12 @@ export class RequestFormComponent implements OnInit {
         this.snackRequestService.createRequest(requestData).subscribe({
             next: response => {
                 // Handle successful submission
-                this.requestForm.reset();
+                // Keep the chosen type; a plain reset() blanked it, and the next
+                // submit then saved an empty request
+                this.requestForm.reset({ type, item: '', link: '' });
                 this.submitting = false; // Reset submitting flag
                 this.showSuccessMessage = true;
+                launchConfetti();
                 console.log('Request submitted successfully!', response);
                 setTimeout(() => {
                 this.showSuccessMessage = false;
