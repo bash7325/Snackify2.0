@@ -3,7 +3,8 @@
 
   <!-- Loading State -->
   <div *ngIf="loading" class="loading-container">
-    <div class="spinner-border text-primary" role="status">
+    <div role="status">
+      <app-butter mode="bounce" [size]="72"></app-butter>
       <span class="visually-hidden">Loading...</span>
     </div>
     <p class="mt-3">Loading dashboard data...</p>
@@ -278,7 +279,8 @@
         </div>
       </div>
       <div *ngIf="filteredSnackRequests.length === 0" class="empty-state">
-        <p>🎉 No pending requests!</p>
+        <app-butter mode="float" [size]="56"></app-butter>
+        <p class="mt-2">🎉 No pending requests!</p>
       </div>
     </div>
 

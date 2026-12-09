@@ -13,6 +13,7 @@ import { HomeComponent } from './home/home.component';
 import { RegisterComponent } from './register/register.component';
 import { SnackListComponent } from './snack-list/snack-list.component';
 import { ItemLabelComponent } from './item-label/item-label.component';
+import { ButterComponent } from './butter/butter.component';
 
 @NgModule({
   declarations: [
@@ -23,7 +24,8 @@ import { ItemLabelComponent } from './item-label/item-label.component';
     HomeComponent,
     RegisterComponent,
     SnackListComponent,
-    ItemLabelComponent
+    ItemLabelComponent,
+    ButterComponent
   ],
   imports: [
     BrowserModule,

@@ -20,6 +20,24 @@
   margin-right: 0.5rem;
   object-fit: contain;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+  transform-origin: 50% 90%;
+}
+
+/* The butter wobbles when you point at it */
+.navbar-brand:hover img {
+  animation: butter-wobble 0.7s ease-in-out;
+}
+
+@keyframes butter-wobble {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-14deg) scale(1.08); }
+  40% { transform: rotate(10deg) scale(1.08); }
+  60% { transform: rotate(-6deg) scale(1.04); }
+  80% { transform: rotate(3deg) scale(1.02); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar-brand:hover img { animation: none; }
 }
 .navbar-nav .nav-link {
   color: #fff !important;

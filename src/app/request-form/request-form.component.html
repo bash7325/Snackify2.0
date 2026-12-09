@@ -181,7 +181,10 @@
       </div>
     </div>
     </div>
-    <p class="text-center" *ngIf="userRequests.length === 0">You have not made any requests yet.</p>
+    <div class="text-center" *ngIf="userRequests.length === 0">
+      <app-butter mode="float" [size]="56"></app-butter>
+      <p class="mt-2">You have not made any requests yet.</p>
+    </div>
   </div>
 </div>
 </div>

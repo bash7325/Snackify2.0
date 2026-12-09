@@ -3,7 +3,21 @@
 
 const COLORS = ['#ff3b3b', '#ff7a59', '#ffc107', '#ffffff', '#20c997'];
 const PIECES = 140;
+const BUTTERS = 10;   // every so often a piece is a tiny butter instead of paper
 const DURATION_MS = 2600;
+
+// Load the butter once so it's ready by the time anyone submits
+let butterImage: HTMLImageElement | null = null;
+function getButterImage(): HTMLImageElement {
+  if (!butterImage) {
+    butterImage = new Image();
+    butterImage.src = 'assets/snackify-logo.webp';
+  }
+  return butterImage;
+}
+if (typeof window !== 'undefined') {
+  getButterImage();
+}
 
 interface Piece {
   x: number;
@@ -14,6 +28,7 @@ interface Piece {
   color: string;
   angle: number;
   spin: number;
+  butter: boolean;
 }
 
 export function launchConfetti(): void {
@@ -47,8 +62,10 @@ export function launchConfetti(): void {
   ctx.scale(ratio, ratio);
 
   // Two bursts from the bottom corners, aimed up and toward the middle
-  const pieces: Piece[] = Array.from({ length: PIECES }, (_, i) => {
+  const butter = getButterImage();
+  const pieces: Piece[] = Array.from({ length: PIECES + BUTTERS }, (_, i) => {
     const fromLeft = i % 2 === 0;
+    const isButter = i >= PIECES;
     const angle = (fromLeft ? -60 : -120) * Math.PI / 180 + (Math.random() - 0.5) * 0.7;
     const speed = 9 + Math.random() * 9;
     return {
@@ -56,10 +73,11 @@ export function launchConfetti(): void {
       y: height,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed * 1.4,
-      size: 6 + Math.random() * 6,
+      size: isButter ? 26 + Math.random() * 10 : 6 + Math.random() * 6,
       color: COLORS[i % COLORS.length],
       angle: Math.random() * Math.PI,
-      spin: (Math.random() - 0.5) * 0.3
+      spin: (Math.random() - 0.5) * (isButter ? 0.15 : 0.3),
+      butter: isButter
     };
   });
 
@@ -79,8 +97,15 @@ export function launchConfetti(): void {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.angle);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      if (p.butter) {
+        // Skip butters until the image has loaded rather than drawing nothing-squares
+        if (butter.complete && butter.naturalWidth > 0) {
+          ctx.drawImage(butter, -p.size / 2, -p.size / 2, p.size, p.size);
+        }
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      }
       ctx.restore();
     }
 

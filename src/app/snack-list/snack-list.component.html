@@ -2,7 +2,8 @@
   <h1 class="text-center">Snack List</h1>
 
   <div *ngIf="loading" class="loading-container">
-    <div class="spinner-border" role="status">
+    <div role="status">
+      <app-butter mode="bounce" [size]="72"></app-butter>
       <span class="visually-hidden">Loading...</span>
     </div>
     <p class="mt-3">Loading requests...</p>
@@ -46,7 +47,10 @@
       </div>
 
       <ng-template #allFed>
-        <div class="empty-state">Nothing waiting</div>
+        <div class="empty-state">
+          <app-butter mode="float" [size]="56"></app-butter>
+          <div class="mt-2">Nothing waiting</div>
+        </div>
       </ng-template>
     </section>
 
