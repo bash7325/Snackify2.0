@@ -42,149 +42,77 @@
     </div>
   </div>
 </div>
-<div *ngIf="userId" class="container mt-5 mb-5">
-<div class="row justify-content-center">
-  <div class="col-md-12">
-    <h3 class="text-center mb-4">Your Snack Request History</h3>
-    <div class="table-container"> 
-    <!-- Desktop Table View -->
-    <table class="table table-striped" *ngIf="userRequests.length > 0">
-      <thead>
-        <tr>
-          <th>Status</th>
-          <th>Item</th>
-          <th>Link</th>
-          <th>Date Requested</th>
-          <th>Date Ordered</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let request of userRequests" [class.ordered-row]="request.ordered_flag === 1">
-          <td>
-            <span *ngIf="request.ordered_flag === 1" class="badge bg-success" title="Your snack has been ordered!">
-              ✓ Ordered
-            </span>
-            <span *ngIf="request.ordered_flag === 0" class="badge bg-warning text-dark">
-              ⏳ Pending
-            </span>
-            <span *ngIf="request.vote_count" class="badge bg-danger ms-1"
-                  [title]="request.vote_count + (request.vote_count === 1 ? ' coworker wants' : ' coworkers want') + ' this too'">
-              🙋 +{{ request.vote_count }}
-            </span>
-          </td>
-          <td class="item-cell"><app-item-label [request]="request"></app-item-label></td>
-          <td>
-            <a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer">
-              View Link
-            </a>
-            <span *ngIf="!request.link">N/A</span>
-          </td>
-          <td>{{ request.created_at | date: 'shortDate' }}</td>
-          <td>
-            <span *ngIf="request.ordered_at">
-              {{ request.ordered_at | date: 'shortDate' }}
-              <span class="text-success ms-1" *ngIf="request.ordered_flag === 1">🎉</span>
-            </span>
-            <span *ngIf="!request.ordered_at" class="text-muted">—</span>
-          </td>
-          <td>
-            <button 
-              *ngIf="request.ordered_flag === 0" 
-              (click)="cancelRequest(request)" 
-              class="btn btn-sm btn-danger"
-              style="padding: 0.25rem 0.5rem; font-size: 0.8rem; white-space: nowrap;"
-              title="Delete request">
-              🗑️
-            </button>
-            <ng-container *ngIf="request.ordered_flag === 1">
-              <button
-                *ngIf="!isAlreadyPending(request); else alreadyPending"
+<div *ngIf="userId" class="container mt-5 mb-5 history">
+  <h3 class="text-center mb-4">Your Snack Request History</h3>
+
+  <!-- Pending: cards, like the Snack List board -->
+  <section class="board-section" *ngIf="pendingRequests.length">
+    <div class="section-head">
+      <h2>⏳ Waiting to be ordered <span class="section-count">{{ pendingRequests.length }}</span></h2>
+    </div>
+
+    <div class="waiting-grid">
+      <article *ngFor="let request of pendingRequests" class="waiting-card">
+        <div class="waiting-item"><app-item-label [request]="request"></app-item-label></div>
+
+        <div class="waiting-meta">
+          <span [title]="(request.created_at | date:'medium') || ''">
+            {{ timeAgo(request.created_at) || (request.created_at | date:'MMM d') }}
+          </span>
+          <a *ngIf="request.link" [href]="request.link" target="_blank" rel="noopener noreferrer" class="ms-1">· View link ↗</a>
+        </div>
+
+        <div *ngIf="request.vote_count" class="waiting-meta"
+             [title]="request.vote_count + (request.vote_count === 1 ? ' coworker wants' : ' coworkers want') + ' this too'">
+          🙋 +{{ request.vote_count }}
+        </div>
+
+        <div class="waiting-actions">
+          <button (click)="cancelRequest(request)" class="btn btn-sm btn-outline-danger btn-card" title="Delete request">
+            🗑️ Cancel Request
+          </button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Ordered: compact list with Reorder -->
+  <section class="board-section" *ngIf="orderedRequests.length">
+    <div class="section-head">
+      <h2>🎉 Recently arrived <span class="section-count">{{ orderedRequests.length }}</span></h2>
+    </div>
+
+    <ul class="arrived-list">
+      <li *ngFor="let request of visibleOrdered" class="arrived-row">
+        <span class="arrived-check" aria-hidden="true">✓</span>
+        <div class="arrived-main">
+          <app-item-label [request]="request"></app-item-label>
+          <span class="arrived-by" [title]="(request.ordered_at | date:'medium') || ''">
+            {{ request.ordered_at ? (timeAgo(request.ordered_at) || (request.ordered_at | date:'MMM d')) : '' }}
+          </span>
+        </div>
+        <button *ngIf="!isAlreadyPending(request); else alreadyPending"
                 (click)="reorder(request)"
                 class="btn btn-sm btn-success btn-reorder"
                 [disabled]="reorderingId !== null"
                 title="Request this item again">
-                <span *ngIf="reorderingId === request.id" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-                🔁 Reorder
-              </button>
-              <ng-template #alreadyPending>
-                <span class="badge bg-secondary" title="You already have this item pending">✓ Requested</span>
-              </ng-template>
-            </ng-container>
-          </td>
-        </tr>
-        
-      </tbody>
-    </table>
+          <span *ngIf="reorderingId === request.id" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+          🔁 Reorder
+        </button>
+        <ng-template #alreadyPending>
+          <span class="badge bg-secondary" title="You already have this item pending">✓ Requested</span>
+        </ng-template>
+      </li>
+    </ul>
 
-    <!-- Mobile Card View -->
-    <div class="mobile-card-view" *ngIf="userRequests.length > 0">
-      <div *ngFor="let request of userRequests" 
-           class="request-card" 
-           [class.ordered]="request.ordered_flag === 1">
-        <div class="card-header">
-          <span class="card-title">Your Request</span>
-          <span *ngIf="request.ordered_flag === 1" class="badge bg-success">
-            ✓ Ordered
-          </span>
-          <span *ngIf="request.ordered_flag === 0" class="badge bg-warning text-dark">
-            ⏳ Pending
-          </span>
-        </div>
-        <div class="card-row">
-          <span class="card-label">Item:</span>
-          <span class="card-value"><app-item-label [request]="request"></app-item-label></span>
-        </div>
-        <div class="card-row" *ngIf="request.link">
-          <span class="card-label">Link:</span>
-          <span class="card-value">
-            <a [href]="request.link" target="_blank" rel="noopener noreferrer">View Link</a>
-          </span>
-        </div>
-        <div class="card-row" *ngIf="request.vote_count">
-          <span class="card-label">Me too:</span>
-          <span class="card-value">🙋 {{ request.vote_count }} {{ request.vote_count === 1 ? 'coworker' : 'coworkers' }}</span>
-        </div>
-        <div class="card-row">
-          <span class="card-label">Requested:</span>
-          <span class="card-value">{{ request.created_at | date: 'shortDate' }}</span>
-        </div>
-        <div class="card-row" *ngIf="request.ordered_at">
-          <span class="card-label">Ordered:</span>
-          <span class="card-value">
-            {{ request.ordered_at | date: 'shortDate' }}
-            <span *ngIf="request.ordered_flag === 1">🎉</span>
-          </span>
-        </div>
-        <div class="card-actions" *ngIf="request.ordered_flag === 0">
-          <button 
-            (click)="cancelRequest(request)" 
-            class="btn btn-danger btn-sm w-100"
-            title="Delete request">
-            🗑️ Cancel Request
-          </button>
-        </div>
-        <div class="card-actions" *ngIf="request.ordered_flag === 1">
-          <button
-            *ngIf="!isAlreadyPending(request); else alreadyPendingMobile"
-            (click)="reorder(request)"
-            class="btn btn-success btn-sm w-100"
-            [disabled]="reorderingId !== null"
-            title="Request this item again">
-            <span *ngIf="reorderingId === request.id" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-            🔁 Reorder
-          </button>
-          <ng-template #alreadyPendingMobile>
-            <button class="btn btn-secondary btn-sm w-100" disabled>✓ Already requested</button>
-          </ng-template>
-        </div>
-      </div>
-    </div>
-    </div>
-    <div class="text-center" *ngIf="userRequests.length === 0">
-      <app-butter mode="float" [size]="56"></app-butter>
-      <p class="mt-2">You have not made any requests yet.</p>
-    </div>
+    <button *ngIf="orderedRequests.length > orderedPreviewCount" type="button" class="show-more"
+            (click)="showAllOrdered = !showAllOrdered">
+      {{ showAllOrdered ? 'Show fewer' : 'Show all ' + orderedRequests.length }}
+    </button>
+  </section>
+
+  <div class="text-center" *ngIf="userRequests.length === 0">
+    <app-butter mode="float" [size]="56"></app-butter>
+    <p class="mt-2">You have not made any requests yet.</p>
   </div>
-</div>
 </div>

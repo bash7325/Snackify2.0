@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import { SnackRequest } from '../snack-request';
 import { User } from '../user'; //I probably dont need this anymore
 import { launchConfetti } from '../confetti';
+import { timeAgo, toTime } from '../time-ago';
 
 @Component({
   selector: 'app-request-form',
@@ -21,6 +22,13 @@ export class RequestFormComponent implements OnInit {
   userRequests: SnackRequest[] = [];
   userName: string | null | undefined = null; // Fix the type of userName
   reorderingId: number | null = null;
+
+  // History split like the Snack List board: pending as cards, ordered as a list
+  pendingRequests: SnackRequest[] = [];
+  orderedRequests: SnackRequest[] = [];
+  readonly orderedPreviewCount = 8;
+  showAllOrdered = false;
+  readonly timeAgo = timeAgo;
 
   constructor(
     private formBuilder: FormBuilder,
@@ -57,6 +65,12 @@ export class RequestFormComponent implements OnInit {
       this.snackRequestService.getUserRequests(this.userId).subscribe(
         requests => {
           this.userRequests = requests;
+          this.pendingRequests = requests
+            .filter(r => r.ordered_flag === 0)
+            .sort((a, b) => toTime(b.created_at) - toTime(a.created_at));
+          this.orderedRequests = requests
+            .filter(r => r.ordered_flag === 1)
+            .sort((a, b) => toTime(b.ordered_at || b.created_at) - toTime(a.ordered_at || a.created_at));
         },
         error => {
           console.error('Error fetching user requests:', error);
@@ -78,6 +92,10 @@ export class RequestFormComponent implements OnInit {
         }
       });
     }
+  }
+
+  get visibleOrdered(): SnackRequest[] {
+    return this.showAllOrdered ? this.orderedRequests : this.orderedRequests.slice(0, this.orderedPreviewCount);
   }
 
   private sameItem(a: SnackRequest, b: SnackRequest): boolean {

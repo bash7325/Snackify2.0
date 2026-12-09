@@ -66,119 +66,41 @@ h3 {
   font-weight: 600;
 }
 
-.table-container {
-  overflow-x: auto;
-  overflow-y: auto;
-  max-height: 500px;
-  border-radius: 12px;
-  box-shadow: var(--shadow-md);
-  margin-bottom: 3rem;
-  width: 100%;
-}
-
-.table {
-  margin-bottom: 0;
-  table-layout: auto;
-  width: max-content;
-  min-width: 100%;
-  background-color: var(--card-bg) !important;
-}
-
-.table th {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background: linear-gradient(135deg, #2b3035 0%, #353a40 100%) !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-  color: var(--text-primary) !important;
-  font-size: 0.75rem;
-  padding: 0.5rem;
-  white-space: nowrap;
-}
-
-.table tbody tr {
-  background-color: var(--card-bg) !important;
-  transition: none !important;
-  transform: none !important;
-  will-change: auto !important;
-  animation: none !important;
-}
-
-.table td {
-  color: var(--text-primary) !important;
-  vertical-align: middle;
-  background-color: transparent !important;
-  font-size: 0.85rem;
-  padding: 0.5rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 200px;
-}
-
-.table td a {
-  color: var(--primary-color) !important;
-  font-weight: 500;
-  transition: var(--transition);
-}
-
-.table td a:hover {
-  color: #ff6b7a !important;
-  text-decoration: none;
-}
-
-.table-striped tbody tr:nth-of-type(odd) {
-  background-color: rgba(255, 255, 255, 0.02) !important;
-}
-
-.table tbody tr:hover {
-  background-color: rgba(220, 53, 69, 0.15) !important;
-  transition: none !important;
-  transform: none !important;
-}
-
-.table-striped tbody tr:nth-of-type(odd) {
-  transition: none !important;
-  transform: none !important;
-}
-
-.table-striped tbody tr:nth-of-type(odd):hover {
-  background-color: rgba(220, 53, 69, 0.15) !important;
-  transition: none !important;
-  transform: none !important;
-}
-
 .text-center p {
   color: var(--text-secondary);
   font-size: 1.1rem;
   padding: 2rem;
 }
 
+/* Compact buttons on the history cards and list (overrides the full-width form .btn above) */
+.history .btn.btn-card,
+.history .btn.btn-reorder {
+  width: auto;
+  flex-shrink: 0;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.history .badge {
+  flex-shrink: 0;
+}
+
+@media (max-width: 576px) {
+  .history .btn.btn-card {
+    width: 100%;
+    padding: 0.5rem;
+  }
+}
+
 @keyframes slideIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Ordered item notification styles */
-.ordered-row {
-  background-color: rgba(25, 135, 84, 0.1) !important;
-}
-
-.ordered-row:hover {
-  background-color: rgba(25, 135, 84, 0.15) !important;
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .badge {
@@ -187,96 +109,8 @@ h3 {
   font-weight: 600;
 }
 
-/* Mobile-optimized card view */
 @media (max-width: 768px) {
   .card {
     margin: 0 0.5rem 2rem 0.5rem;
   }
-  
-  .table-container {
-    max-height: none;
-    box-shadow: none;
-    border-radius: 0;
-  }
-
-  .table {
-    display: none;
-  }
-
-  .mobile-card-view {
-    display: block !important;
-  }
-
-  .request-card {
-    background: var(--card-bg);
-    border-radius: 12px;
-    padding: 1rem;
-    margin-bottom: 1rem;
-    box-shadow: var(--shadow-md);
-    border-left: 4px solid var(--primary-color);
-  }
-
-  .request-card.ordered {
-    border-left-color: #198754;
-    background: linear-gradient(135deg, rgba(25, 135, 84, 0.05) 0%, var(--card-bg) 100%);
-  }
-
-  .card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 0.75rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  .card-title {
-    font-weight: 600;
-    font-size: 1rem;
-    color: var(--text-primary);
-  }
-
-  .card-row {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 0.5rem;
-    font-size: 0.9rem;
-  }
-
-  .card-label {
-    font-weight: 500;
-    color: var(--text-secondary);
-  }
-
-  .card-value {
-    color: var(--text-primary);
-    text-align: right;
-    word-break: break-word;
-    max-width: 60%;
-  }
-
-  .card-value a {
-    color: var(--primary-color);
-    text-decoration: none;
-  }
-
-  .card-actions {
-    margin-top: 0.75rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  .card-actions .btn {
-    width: 100%;
-    margin-top: 0;
-    padding: 0.5rem;
-    font-size: 0.9rem;
-  }
 }
-
-@media (min-width: 769px) {
-  .mobile-card-view {
-    display: none !important;
-  }
-}
-  

@@ -2,8 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { SnackRequestService } from '../snack-request.service';
 import { SnackRequest } from '../snack-request';
 import { AuthService } from '../auth.service';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { timeAgo, toTime } from '../time-ago';
 
 @Component({
   selector: 'app-snack-list',
@@ -70,26 +69,8 @@ export class SnackListComponent implements OnInit {
     return request.user_id === this.currentUserId;
   }
 
-  // "today", "yesterday", "5 days ago"; null for older dates so the template shows the date instead
-  timeAgo(date: string | undefined): string | null {
-    if (!date) {
-      return null;
-    }
-    // Count calendar days, so anything from before midnight reads "yesterday"
-    const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-    const days = Math.round((startOfDay(new Date()) - startOfDay(new Date(date))) / DAY_MS);
-    if (days <= 0) {
-      return 'today';
-    }
-    if (days === 1) {
-      return 'yesterday';
-    }
-    return days < 14 ? `${days} days ago` : null;
-  }
-
-  private time(date: string | undefined): number {
-    return date ? new Date(date).getTime() : 0;
-  }
+  readonly timeAgo = timeAgo;
+  private readonly time = toTime;
 
   // Only other people's pending requests can get a "Me too"
   canVote(request: SnackRequest): boolean {
