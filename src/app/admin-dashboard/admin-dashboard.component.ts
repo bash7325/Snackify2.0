@@ -53,6 +53,15 @@ export class AdminDashboardComponent implements OnInit {
   // UI state
   activeTab: 'pending' | 'ordered' | 'keepOnHand' | 'users' = 'pending';
   showStats = true;
+
+  // Stats bar lists: top snacks show 5 until expanded, so both cards stay the same height
+  readonly medals = ['🥇', '🥈', '🥉'];
+  readonly collapsedSnackCount = 5;
+  showAllSnacks = false;
+
+  get visibleTopSnacks() {
+    return this.showAllSnacks ? this.stats.topSnacks : this.stats.topSnacks.slice(0, this.collapsedSnackCount);
+  }
   undoStack: {request: SnackRequest, action: string}[] = [];
   
   // Statistics

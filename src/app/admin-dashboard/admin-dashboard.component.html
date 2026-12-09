@@ -63,35 +63,39 @@
         <div class="col-md-6">
           <div class="stat-card stat-list">
             <h6>🔥 Top Requested Snacks</h6>
-            <ul class="top-list">
-              <li *ngFor="let item of stats.topSnacks">
-                <div class="d-flex justify-content-between align-items-start w-100">
-                  <div class="flex-grow-1">
-                    <span class="item-name">{{ item.name }}</span>
-                    <div *ngIf="item.variants && item.variants.length > 0" style="font-size: 0.75rem; margin-top: 2px; color: #666;">
-                      {{ item.variants.join(', ') }}
-                    </div>
-                  </div>
-                  <span class="item-count">{{ item.count }}</span>
-                </div>
-              </li>
-              <li *ngIf="stats.topSnacks.length === 0" class="text-muted">No data yet</li>
-            </ul>
+            <ng-container *ngTemplateOutlet="barList; context: { items: visibleTopSnacks }"></ng-container>
+            <button *ngIf="stats.topSnacks.length > collapsedSnackCount" class="bar-more" (click)="showAllSnacks = !showAllSnacks">
+              {{ showAllSnacks ? 'Show top ' + collapsedSnackCount : 'Show top ' + stats.topSnacks.length }}
+            </button>
           </div>
         </div>
         <div class="col-md-6">
           <div class="stat-card stat-list">
             <h6>👥 Most Active Requesters</h6>
-            <ul class="top-list">
-              <li *ngFor="let user of stats.topUsers">
-                <span class="item-name">{{ user.name }}</span>
-                <span class="item-count">{{ user.count }}</span>
-              </li>
-              <li *ngIf="stats.topUsers.length === 0" class="text-muted">No data yet</li>
-            </ul>
+            <ng-container *ngTemplateOutlet="barList; context: { items: stats.topUsers }"></ng-container>
           </div>
         </div>
       </div>
+
+      <!-- One row per item: medal or rank, name, count, and a bar sized against the leader -->
+      <ng-template #barList let-items="items">
+        <ol class="bar-list">
+          <li *ngFor="let item of items; let i = index" class="bar-row">
+            <span class="bar-rank" [class.medal]="i < 3">{{ i < 3 ? medals[i] : i + 1 }}</span>
+            <div class="bar-body">
+              <div class="bar-head">
+                <span class="bar-name">{{ item.name }}</span>
+                <span class="bar-count">{{ item.count }}</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" [class.leader]="i === 0" [style.width.%]="item.count / items[0].count * 100"></div>
+              </div>
+              <div *ngIf="item.variants?.length" class="bar-variants">{{ item.variants.join(', ') }}</div>
+            </div>
+          </li>
+          <li *ngIf="!items.length" class="text-muted">No data yet</li>
+        </ol>
+      </ng-template>
     </div>
 
     <!-- Filters & Search -->
