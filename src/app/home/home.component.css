@@ -72,6 +72,12 @@ img {
   box-shadow: 0 4px 16px rgba(220, 53, 69, 0.3);
 }
 
+/* The logo is a square-ish cutout, so it needs more room to sit inside the circle */
+img.logo-in-circle {
+  padding: 14px;
+  object-fit: contain;
+}
+
 .btn {
   margin-top: 1rem;
   min-width: 200px;

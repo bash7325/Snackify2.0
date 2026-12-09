@@ -17,10 +17,9 @@
   align-items: center;
 }
 .navbar-brand img {
-  border-radius: 50%;
-  border: 2px solid #ff3b3b;
-  background: #23272b;
   margin-right: 0.5rem;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
 }
 .navbar-nav .nav-link {
   color: #fff !important;
