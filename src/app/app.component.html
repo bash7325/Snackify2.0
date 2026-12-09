@@ -11,7 +11,7 @@
       </button>
       <div class="navbar-collapse" [ngClass]="{'show': navbarOpen, 'collapse': true}" id="snackNavbar">
         <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-          <li class="nav-item"><a class="nav-link" routerLink="/" routerLinkActive="active">Home</a></li>
+          <li class="nav-item"><a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a></li>
           <li class="nav-item" *ngIf="authService.isLoggedIn()"><a class="nav-link" routerLink="/request" routerLinkActive="active">Request Snack</a></li>
           <li class="nav-item" *ngIf="authService.isLoggedIn()"><a class="nav-link" routerLink="/snack-list" routerLinkActive="active">Snack List</a></li>
           <li class="nav-item" *ngIf="authService.isAdmin() | async">

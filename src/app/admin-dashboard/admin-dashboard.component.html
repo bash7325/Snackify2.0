@@ -186,13 +186,9 @@
               <th (click)="sortBy('user_name', 'pending')" class="sortable">
                 Name {{ getSortIcon('user_name', 'pending') }}
               </th>
-              <th (click)="sortBy('snack', 'pending')" class="sortable">
-                Snack {{ getSortIcon('snack', 'pending') }}
+              <th (click)="sortBy('item', 'pending')" class="sortable">
+                Item {{ getSortIcon('item', 'pending') }}
               </th>
-              <th (click)="sortBy('drink', 'pending')" class="sortable">
-                Drink {{ getSortIcon('drink', 'pending') }}
-              </th>
-              <th>Misc</th>
               <th>Link</th>
               <th (click)="sortBy('vote_count', 'pending')" class="sortable" title="Coworkers who tapped Me too">
                 🙋 Votes {{ getSortIcon('vote_count', 'pending') }}
@@ -213,9 +209,7 @@
                   (change)="toggleSelect(request.id)">
               </td>
               <td>{{ request.user_name }}</td>
-              <td>{{ request.snack }}</td>
-              <td>{{ request.drink }}</td>
-              <td>{{ request.misc }}</td>
+              <td class="item-cell"><app-item-label [request]="request"></app-item-label></td>
               <td>
                 <a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer">
                   View Link
@@ -250,17 +244,9 @@
               <span class="card-title">{{ request.user_name }}</span>
               <span class="badge bg-warning text-dark" *ngIf="isOlderThan(request.created_at, 7)">Old</span>
             </div>
-            <div class="card-row" *ngIf="request.snack">
-              <span class="card-label">Snack:</span>
-              <span class="card-value">{{ request.snack }}</span>
-            </div>
-            <div class="card-row" *ngIf="request.drink">
-              <span class="card-label">Drink:</span>
-              <span class="card-value">{{ request.drink }}</span>
-            </div>
-            <div class="card-row" *ngIf="request.misc">
-              <span class="card-label">Misc:</span>
-              <span class="card-value">{{ request.misc }}</span>
+            <div class="card-row">
+              <span class="card-label">Item:</span>
+              <span class="card-value"><app-item-label [request]="request"></app-item-label></span>
             </div>
             <div class="card-row" *ngIf="request.link">
               <span class="card-label">Link:</span>
@@ -307,13 +293,9 @@
               <th (click)="sortBy('user_name', 'ordered')" class="sortable">
                 Name {{ getSortIcon('user_name', 'ordered') }}
               </th>
-              <th (click)="sortBy('snack', 'ordered')" class="sortable">
-                Snack {{ getSortIcon('snack', 'ordered') }}
+              <th (click)="sortBy('item', 'ordered')" class="sortable">
+                Item {{ getSortIcon('item', 'ordered') }}
               </th>
-              <th (click)="sortBy('drink', 'ordered')" class="sortable">
-                Drink {{ getSortIcon('drink', 'ordered') }}
-              </th>
-              <th>Misc</th>
               <th>Link</th>
               <th (click)="sortBy('created_at', 'ordered')" class="sortable">
                 Requested {{ getSortIcon('created_at', 'ordered') }}
@@ -327,9 +309,7 @@
           <tbody>
             <tr *ngFor="let request of filteredOrderedRequests">
               <td>{{ request.user_name }}</td>
-              <td>{{ request.snack }}</td>
-              <td>{{ request.drink }}</td>
-              <td>{{ request.misc }}</td>
+              <td class="item-cell"><app-item-label [request]="request"></app-item-label></td>
               <td>
                 <a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer">
                   View Link
@@ -359,17 +339,9 @@
               <span class="card-title">{{ request.user_name }}</span>
               <span class="badge bg-success">✓ Ordered</span>
             </div>
-            <div class="card-row" *ngIf="request.snack">
-              <span class="card-label">Snack:</span>
-              <span class="card-value">{{ request.snack }}</span>
-            </div>
-            <div class="card-row" *ngIf="request.drink">
-              <span class="card-label">Drink:</span>
-              <span class="card-value">{{ request.drink }}</span>
-            </div>
-            <div class="card-row" *ngIf="request.misc">
-              <span class="card-label">Misc:</span>
-              <span class="card-value">{{ request.misc }}</span>
+            <div class="card-row">
+              <span class="card-label">Item:</span>
+              <span class="card-value"><app-item-label [request]="request"></app-item-label></span>
             </div>
             <div class="card-row" *ngIf="request.link">
               <span class="card-label">Link:</span>
@@ -417,9 +389,7 @@
           <thead>
             <tr>
               <th>Name</th>
-              <th>Snack</th>
-              <th>Drink</th>
-              <th>Misc</th>
+              <th>Item</th>
               <th>Link</th>
               <th>Actions</th>
             </tr>
@@ -427,9 +397,7 @@
           <tbody>
             <tr *ngFor="let request of filteredKeepOnHand">
               <td>{{ request.user_name }}</td>
-              <td>{{ request.snack }}</td>
-              <td>{{ request.drink }}</td>
-              <td>{{ request.misc }}</td>
+              <td class="item-cell"><app-item-label [request]="request"></app-item-label></td>
               <td>
                 <a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer">
                   View Link
@@ -451,17 +419,9 @@
               <span class="card-title">{{ request.user_name }}</span>
               <span class="badge bg-info text-dark">🔖 Keep on Hand</span>
             </div>
-            <div class="card-row" *ngIf="request.snack">
-              <span class="card-label">Snack:</span>
-              <span class="card-value">{{ request.snack }}</span>
-            </div>
-            <div class="card-row" *ngIf="request.drink">
-              <span class="card-label">Drink:</span>
-              <span class="card-value">{{ request.drink }}</span>
-            </div>
-            <div class="card-row" *ngIf="request.misc">
-              <span class="card-label">Misc:</span>
-              <span class="card-value">{{ request.misc }}</span>
+            <div class="card-row">
+              <span class="card-label">Item:</span>
+              <span class="card-value"><app-item-label [request]="request"></app-item-label></span>
             </div>
             <div class="card-row" *ngIf="request.link">
               <span class="card-label">Link:</span>
@@ -527,7 +487,7 @@
               <td>
                 <div class="d-flex align-items-center" style="min-height: 31px;">
                   <div *ngIf="editingUser?.id !== user.id" class="d-flex">
-                    <button (click)="editUser(user)" class="btn btn-sm btn-primary me-1">
+                    <button (click)="editUser(user)" class="btn btn-sm btn-outline-light me-1">
                       ✏️ Edit
                     </button>
                     <button (click)="promptResetPassword(user)" class="btn btn-sm btn-warning me-1">
@@ -572,7 +532,7 @@
                 <span class="card-value">{{ user.role || 'user' }}</span>
               </div>
               <div class="card-actions">
-                <button (click)="editUser(user)" class="btn btn-primary">
+                <button (click)="editUser(user)" class="btn btn-outline-light">
                   ✏️ Edit
                 </button>
                 <button (click)="promptResetPassword(user)" class="btn btn-warning">
@@ -646,7 +606,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="cancelResetPassword()">Cancel</button>
-        <button type="button" class="btn btn-primary" (click)="resetPassword()">Reset Password</button>
+        <button type="button" class="btn btn-danger" (click)="resetPassword()">Reset Password</button>
       </div>
     </div>
   </div>

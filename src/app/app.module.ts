@@ -12,6 +12,7 @@ import { AdminDashboardComponent } from './admin-dashboard/admin-dashboard.compo
 import { HomeComponent } from './home/home.component';
 import { RegisterComponent } from './register/register.component';
 import { SnackListComponent } from './snack-list/snack-list.component';
+import { ItemLabelComponent } from './item-label/item-label.component';
 
 @NgModule({
   declarations: [
@@ -21,7 +22,8 @@ import { SnackListComponent } from './snack-list/snack-list.component';
     AdminDashboardComponent,
     HomeComponent,
     RegisterComponent,
-    SnackListComponent
+    SnackListComponent,
+    ItemLabelComponent
   ],
   imports: [
     BrowserModule,

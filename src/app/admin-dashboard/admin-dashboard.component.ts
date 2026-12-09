@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { SnackRequestService } from '../snack-request.service';
 import { SnackRequest } from '../snack-request';
+import { requestItemText } from '../snack-item';
 import { AuthService } from '../auth.service';
 import { User } from '../user';
 import Fuse from 'fuse.js';
@@ -311,6 +312,11 @@ export class AdminDashboardComponent implements OnInit {
     return requests.sort((a, b) => {
       let aVal: any = (a as any)[column];
       let bVal: any = (b as any)[column];
+
+      if (column === 'item') {
+        aVal = requestItemText(a).toLowerCase();
+        bVal = requestItemText(b).toLowerCase();
+      }
       
       if (column.includes('_at')) {
         aVal = aVal ? new Date(aVal).getTime() : 0;

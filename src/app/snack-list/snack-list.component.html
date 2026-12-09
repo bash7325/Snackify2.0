@@ -20,9 +20,7 @@
           <th>Status</th>
           <th title="Want it too? Tap Me too">🙋 Me too</th>
           <th>Name</th>
-          <th>Snack</th>
-          <th>Drink</th>
-          <th>Misc</th>
+          <th>Item</th>
           <th>Link</th>
           <th>Date Requested</th>
           <th>Date Ordered</th> 
@@ -42,9 +40,7 @@
             <ng-container *ngTemplateOutlet="voteControl; context: { $implicit: request }"></ng-container>
           </td>
           <td>{{ request.user_name }}</td>
-          <td>{{ request.snack }}</td>
-          <td>{{ request.drink }}</td>
-          <td>{{ request.misc }}</td>
+          <td class="item-cell"><app-item-label [request]="request"></app-item-label></td>
           <td><a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer">
                View Link 
              </a></td>
@@ -74,17 +70,9 @@
             ⏳ Pending
           </span>
         </div>
-        <div class="card-row" *ngIf="request.snack">
-          <span class="card-label">Snack:</span>
-          <span class="card-value">{{ request.snack }}</span>
-        </div>
-        <div class="card-row" *ngIf="request.drink">
-          <span class="card-label">Drink:</span>
-          <span class="card-value">{{ request.drink }}</span>
-        </div>
-        <div class="card-row" *ngIf="request.misc">
-          <span class="card-label">Misc:</span>
-          <span class="card-value">{{ request.misc }}</span>
+        <div class="card-row">
+          <span class="card-label">Item:</span>
+          <span class="card-value"><app-item-label [request]="request"></app-item-label></span>
         </div>
         <div class="card-row" *ngIf="request.link">
           <span class="card-label">Link:</span>
