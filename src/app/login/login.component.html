@@ -3,10 +3,6 @@
     <div class="auth-butter"><app-butter mode="float" [size]="84"></app-butter></div>
     <h2>Login</h2>
 
-    <div *ngIf="successMessage" class="alert alert-success" role="alert">
-      {{ successMessage }}
-    </div>
-
     <div class="mb-3">
       <label for="username" class="form-label">Username:</label>
       <input type="text" class="form-control" id="username" formControlName="username" autocomplete="username" required>

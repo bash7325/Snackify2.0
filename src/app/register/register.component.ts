@@ -45,9 +45,8 @@ export class RegisterComponent {
       
       this.authService.register(registrationData).subscribe({
         next: () => {
-          // Registration successful - redirect to login with success message
-          console.log('Registration successful');
-          this.router.navigate(['/login'], { queryParams: { registered: 'true' } });
+          // register() also logs the new person in, so take them straight to requesting snacks
+          this.router.navigate(['/request']);
         },
         error: (error) => {
           // Show the server's message (e.g. "Username already exists"), not Angular's "Http failure response..." text

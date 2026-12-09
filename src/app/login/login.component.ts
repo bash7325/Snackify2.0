@@ -12,7 +12,6 @@ import { catchError, of, switchMap, tap } from 'rxjs';
 export class LoginComponent implements OnInit {
   loginForm: FormGroup;
   loginError: string = '';
-  successMessage: string = '';
 
   constructor(
     private formBuilder: FormBuilder, 
@@ -27,11 +26,8 @@ export class LoginComponent implements OnInit {
   }
 
   ngOnInit() {
-    // Check if user was just registered
+    // Sent here after a session expired
     this.route.queryParams.subscribe(params => {
-      if (params['registered'] === 'true') {
-        this.successMessage = 'Account created successfully! You can now login.';
-      }
       if (params['expired'] === 'true') {
         this.loginError = 'Your session has expired. Please log in again.';
       }
@@ -40,9 +36,6 @@ export class LoginComponent implements OnInit {
 
   onSubmit() {
     if (this.loginForm.valid) {
-      // Clear success message when attempting to login
-      this.successMessage = '';
-      
       const { username, password } = this.loginForm.value;
 
       this.authService.login(username, password).pipe(
