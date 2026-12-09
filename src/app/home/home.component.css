@@ -25,6 +25,37 @@
   pointer-events: none;
 }
 
+/* Snack doodles drifting around the butter */
+.hero-snack {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  opacity: 0.9;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
+  animation: snack-drift 6s ease-in-out infinite;
+}
+
+.snack-1 { left: -96px; top: 16px; --tilt: -14deg; animation-delay: 0s; }
+.snack-2 { right: -88px; top: -6px; --tilt: 12deg; animation-delay: -1.5s; animation-duration: 7s; }
+.snack-3 { left: -74px; bottom: 0; --tilt: -20deg; width: 50px; height: 50px; animation-delay: -3s; animation-duration: 6.5s; }
+.snack-4 { right: -78px; bottom: 18px; --tilt: 10deg; width: 50px; height: 50px; animation-delay: -4.5s; animation-duration: 5.5s; }
+
+/* Pull them in closer on phones so they stay on screen */
+@media (max-width: 576px) {
+  .hero-snack { width: 42px; height: 42px; }
+  .snack-3, .snack-4 { width: 36px; height: 36px; }
+  .snack-1 { left: -66px; }
+  .snack-2 { right: -60px; }
+  .snack-3 { left: -52px; }
+  .snack-4 { right: -54px; }
+}
+
+@keyframes snack-drift {
+  0%, 100% { transform: translateY(0) rotate(var(--tilt)); }
+  50% { transform: translateY(-10px) rotate(calc(var(--tilt) * -0.5)); }
+}
+
 /* Pointing at the butter makes it wobble, like the navbar logo */
 .hero-butter:hover app-butter {
   display: inline-block;
@@ -110,8 +141,13 @@ p {
 
 @media (prefers-reduced-motion: reduce) {
   .home,
+  .hero-snack,
   .hero-butter:hover app-butter {
     animation: none;
+  }
+
+  .hero-snack {
+    transform: rotate(var(--tilt));
   }
 }
 
