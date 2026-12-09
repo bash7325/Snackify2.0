@@ -31,6 +31,12 @@ body {
   line-height: 1.6;
 }
 
+/* The footer is fixed to the bottom of the screen, so leave room for it;
+   otherwise it covers the end of every page and lists look cut off */
+main {
+  padding-bottom: 4rem;
+}
+
 /* Container Improvements */
 .container {
   padding: 2rem 1rem;

@@ -29,6 +29,9 @@ h3 {
   width: max-content;
   min-width: 100%;
   background-color: var(--card-bg) !important;
+  /* The global .table style sets overflow: hidden, which stops the column
+     headers from staying pinned while the list scrolls */
+  overflow: visible !important;
 }
 
 .table th {
