@@ -70,6 +70,10 @@
             <span *ngIf="request.ordered_flag === 0" class="badge bg-warning text-dark">
               ⏳ Pending
             </span>
+            <span *ngIf="request.vote_count" class="badge bg-danger ms-1"
+                  [title]="request.vote_count + (request.vote_count === 1 ? ' coworker wants' : ' coworkers want') + ' this too'">
+              🙋 +{{ request.vote_count }}
+            </span>
           </td>
           <td>{{ request.snack }}</td>
           <td>{{ request.drink }}</td>
@@ -148,6 +152,10 @@
           <span class="card-value">
             <a [href]="request.link" target="_blank" rel="noopener noreferrer">View Link</a>
           </span>
+        </div>
+        <div class="card-row" *ngIf="request.vote_count">
+          <span class="card-label">Me too:</span>
+          <span class="card-value">🙋 {{ request.vote_count }} {{ request.vote_count === 1 ? 'coworker' : 'coworkers' }}</span>
         </div>
         <div class="card-row">
           <span class="card-label">Requested:</span>

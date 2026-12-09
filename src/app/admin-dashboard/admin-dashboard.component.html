@@ -194,6 +194,9 @@
               </th>
               <th>Misc</th>
               <th>Link</th>
+              <th (click)="sortBy('vote_count', 'pending')" class="sortable" title="Coworkers who tapped Me too">
+                🙋 Votes {{ getSortIcon('vote_count', 'pending') }}
+              </th>
               <th (click)="sortBy('created_at', 'pending')" class="sortable">
                 Date Requested {{ getSortIcon('created_at', 'pending') }}
               </th>
@@ -217,6 +220,10 @@
                 <a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer">
                   View Link
                 </a>
+              </td>
+              <td>
+                <span *ngIf="request.vote_count; else noVotes" class="badge bg-danger">🙋 {{ request.vote_count }}</span>
+                <ng-template #noVotes><span class="text-muted">—</span></ng-template>
               </td>
               <td>
                 {{ request.created_at | date:'shortDate' }}
@@ -260,6 +267,10 @@
               <span class="card-value">
                 <a [href]="request.link" target="_blank" rel="noopener noreferrer">View Link</a>
               </span>
+            </div>
+            <div class="card-row" *ngIf="request.vote_count">
+              <span class="card-label">Me too:</span>
+              <span class="card-value">🙋 {{ request.vote_count }}</span>
             </div>
             <div class="card-row">
               <span class="card-label">Requested:</span>

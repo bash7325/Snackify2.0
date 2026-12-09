@@ -48,6 +48,17 @@ if (isProduction) {
                 )
             `);
             
+            // "Me too" votes: one row per user per request
+            await pool.query(`
+                CREATE TABLE IF NOT EXISTS request_votes (
+                    id SERIAL PRIMARY KEY,
+                    request_id INTEGER NOT NULL REFERENCES snack_requests(id) ON DELETE CASCADE,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    created_at TIMESTAMP DEFAULT NOW(),
+                    UNIQUE (request_id, user_id)
+                )
+            `);
+
             console.log('PostgreSQL tables created or already exist');
         } catch (err) {
             console.error('PostgreSQL initialization error:', err);
@@ -152,6 +163,17 @@ if (isProduction) {
                 ordered_at TEXT,
                 keep_on_hand INTEGER DEFAULT 0, 
                 FOREIGN KEY (user_id) REFERENCES users(id)
+            )
+        `);
+
+        // "Me too" votes: one row per user per request
+        db.run(`
+            CREATE TABLE IF NOT EXISTS request_votes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                request_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                created_at TEXT DEFAULT (datetime('now', 'localtime')),
+                UNIQUE (request_id, user_id)
             )
         `);
     });

@@ -222,7 +222,8 @@ export class AdminDashboardComponent implements OnInit {
         if (!snackCounts[category]) {
           snackCounts[category] = {count: 0, variants: []};
         }
-        snackCounts[category].count++;
+        // Each "Me too" vote counts as another request for the same snack
+        snackCounts[category].count += 1 + (r.vote_count || 0);
         // Track unique variants (case-insensitive)
         const lowerVariant = r.snack.toLowerCase();
         if (!snackCounts[category].variants.some(v => v.toLowerCase() === lowerVariant)) {

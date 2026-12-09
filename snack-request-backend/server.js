@@ -27,6 +27,31 @@ const findUserById = (id) => new Promise((resolve, reject) => {
 
 const isAdmin = (user) => !!user && user.role === 'Admin';
 
+// Promise versions of the db helpers
+const dbGet = (sql, params = []) => new Promise((resolve, reject) => {
+    db.get(sql, params, (err, row) => err ? reject(err) : resolve(row));
+});
+const dbRun = (sql, params = []) => new Promise((resolve, reject) => {
+    db.run(sql, params, function (err) { err ? reject(err) : resolve(this); });
+});
+
+// Columns added to request rows: how many "Me too" votes it has, and
+// whether the current user (first ? param) voted for it
+const VOTE_COLUMNS = `
+    CAST((SELECT COUNT(*) FROM request_votes v WHERE v.request_id = sr.id) AS INTEGER) AS vote_count,
+    CAST((SELECT COUNT(*) FROM request_votes v WHERE v.request_id = sr.id AND v.user_id = ?) AS INTEGER) AS voted_by_me
+`;
+
+const voteSummary = async (requestId, userId) => {
+    const row = await dbGet(
+        `SELECT CAST(COUNT(*) AS INTEGER) AS vote_count,
+                CAST(COALESCE(SUM(CASE WHEN user_id = ? THEN 1 ELSE 0 END), 0) AS INTEGER) AS voted_by_me
+         FROM request_votes WHERE request_id = ?`,
+        [userId, requestId]
+    );
+    return { vote_count: Number(row.vote_count), voted_by_me: Number(row.voted_by_me) };
+};
+
 // Requires a valid login token. Loads the user fresh from the database so
 // role changes and deleted accounts take effect immediately.
 const requireAuth = async (req, res, next) => {
@@ -149,12 +174,12 @@ app.post('/api/register', async (req, res) => {
   
 app.get('/api/requests', requireAuth, (req, res) => {
   db.all(`
-  SELECT sr.*, u.name AS user_name
+  SELECT sr.*, u.name AS user_name, ${VOTE_COLUMNS}
   FROM snack_requests sr
   JOIN users u ON sr.user_id = u.id
   ORDER BY
     CASE WHEN sr.ordered_flag = 1 THEN sr.ordered_at ELSE sr.created_at END DESC
-  `, (err, rows) => {
+  `, [req.user.id], (err, rows) => {
     if (err) {
       console.error('Error fetching requests:', err.message);
       res.status(500).json({ error: 'Failed to fetch snack requests' });
@@ -170,7 +195,7 @@ app.get('/api/requests/user/:userId', requireAuth, (req, res) => {
     return res.status(403).json({ error: 'You can only view your own requests' });
   }
 
-  db.all('SELECT * FROM snack_requests WHERE user_id = ? ORDER BY created_at desc', [userId], (err, rows) => {
+  db.all(`SELECT sr.*, ${VOTE_COLUMNS} FROM snack_requests sr WHERE sr.user_id = ? ORDER BY sr.created_at DESC`, [req.user.id, userId], (err, rows) => {
     if (err) {
       console.error('Error fetching user requests:', err.message);
       res.status(500).json({ error: 'Failed to fetch snack requests' });
@@ -265,15 +290,52 @@ app.post('/api/requests', requireAuth, async (req, res) => {
         return res.status(403).json({ error: 'You can only cancel your own pending requests' });
       }
 
-      db.run('DELETE FROM snack_requests WHERE id = ?', [requestId], function(err) {
-        if (err) {
+      dbRun('DELETE FROM request_votes WHERE request_id = ?', [requestId])
+        .then(() => dbRun('DELETE FROM snack_requests WHERE id = ?', [requestId]))
+        .then(() => res.json({ message: 'Snack request deleted successfully' }))
+        .catch(err => {
           console.error('Error deleting request:', err.message);
           res.status(500).json({ error: 'Failed to delete snack request' });
-        } else {
-          res.json({ message: 'Snack request deleted successfully' });
-        }
-      });
+        });
     });
+  });
+
+  // "Me too": vote for someone else's pending request
+  app.post('/api/requests/:id/vote', requireAuth, async (req, res) => {
+    try {
+      const requestId = Number(req.params.id);
+      const request = await dbGet('SELECT user_id, ordered_flag FROM snack_requests WHERE id = ?', [requestId]);
+      if (!request) {
+        return res.status(404).json({ error: 'Request not found' });
+      }
+      if (request.user_id === req.user.id) {
+        return res.status(400).json({ error: "That's your own request" });
+      }
+      if (Number(request.ordered_flag) === 1) {
+        return res.status(400).json({ error: 'That one has already been ordered' });
+      }
+
+      await dbRun(
+        'INSERT INTO request_votes (request_id, user_id) VALUES (?, ?) ON CONFLICT (request_id, user_id) DO NOTHING',
+        [requestId, req.user.id]
+      );
+      res.json(await voteSummary(requestId, req.user.id));
+    } catch (err) {
+      console.error('Error adding vote:', err.message);
+      res.status(500).json({ error: 'Failed to add vote' });
+    }
+  });
+
+  // Take back a "Me too" vote
+  app.delete('/api/requests/:id/vote', requireAuth, async (req, res) => {
+    try {
+      const requestId = Number(req.params.id);
+      await dbRun('DELETE FROM request_votes WHERE request_id = ? AND user_id = ?', [requestId, req.user.id]);
+      res.json(await voteSummary(requestId, req.user.id));
+    } catch (err) {
+      console.error('Error removing vote:', err.message);
+      res.status(500).json({ error: 'Failed to remove vote' });
+    }
   });
 
   // Get pending request count
@@ -399,7 +461,13 @@ app.delete('/api/users/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
         const userId = req.params.id;
 
-        // First delete all snack requests by this user
+        // Remove their votes, and votes on their requests
+        await dbRun(
+            'DELETE FROM request_votes WHERE user_id = ? OR request_id IN (SELECT id FROM snack_requests WHERE user_id = ?)',
+            [userId, userId]
+        );
+
+        // Then delete all snack requests by this user
         await new Promise((resolve, reject) => {
             db.run('DELETE FROM snack_requests WHERE user_id = ?', [userId], function(err) {
                 if (err) reject(err);

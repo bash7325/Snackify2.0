@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { SnackRequest } from './snack-request';
+import { SnackRequest, VoteSummary } from './snack-request';
 import { environment } from '../environments/environment';
 
 @Injectable({
@@ -37,6 +37,14 @@ private apiUrl = `${environment.apiUrl}/requests`;
 
   deleteRequest(requestId: number): Observable<any> {
     return this.http.delete(`${this.apiUrl}/${requestId}`);
+  }
+
+  vote(requestId: number): Observable<VoteSummary> {
+    return this.http.post<VoteSummary>(`${this.apiUrl}/${requestId}/vote`, {});
+  }
+
+  unvote(requestId: number): Observable<VoteSummary> {
+    return this.http.delete<VoteSummary>(`${this.apiUrl}/${requestId}/vote`);
   }
 
   getPendingRequestCount(): Observable<{ count: number }> {

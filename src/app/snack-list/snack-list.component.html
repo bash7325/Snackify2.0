@@ -18,6 +18,7 @@
       <thead>
         <tr>
           <th>Status</th>
+          <th title="Want it too? Tap Me too">🙋 Me too</th>
           <th>Name</th>
           <th>Snack</th>
           <th>Drink</th>
@@ -36,6 +37,9 @@
             <span *ngIf="request.ordered_flag === 0" class="badge bg-warning text-dark">
               ⏳ Pending
             </span>
+          </td>
+          <td>
+            <ng-container *ngTemplateOutlet="voteControl; context: { $implicit: request }"></ng-container>
           </td>
           <td>{{ request.user_name }}</td>
           <td>{{ request.snack }}</td>
@@ -99,8 +103,34 @@
             <span *ngIf="request.ordered_flag === 1">🎉</span>
           </span>
         </div>
+        <div class="card-actions" *ngIf="canVote(request) || request.vote_count">
+          <ng-container *ngTemplateOutlet="voteControl; context: { $implicit: request }"></ng-container>
+        </div>
       </div>
     </div>
+
+    <!-- "Me too" button, or just the count for your own / already-ordered requests -->
+    <ng-template #voteControl let-request>
+      <button *ngIf="canVote(request); else voteCount"
+              type="button"
+              class="btn btn-sm vote-btn"
+              [class.voted]="request.voted_by_me"
+              [disabled]="votingIds.has(request.id)"
+              [attr.aria-pressed]="!!request.voted_by_me"
+              (click)="toggleVote(request)"
+              [title]="request.voted_by_me ? 'Tap to take back your vote' : 'I want this too!'">
+        <span class="vote-emoji">🙋</span>
+        <span>{{ request.voted_by_me ? 'Me too!' : 'Me too' }}</span>
+        <span class="vote-count" *ngIf="request.vote_count">{{ request.vote_count }}</span>
+      </button>
+      <ng-template #voteCount>
+        <span *ngIf="request.vote_count; else noVotes" class="vote-tally"
+              [title]="request.vote_count + (request.vote_count === 1 ? ' person wants' : ' people want') + ' this too'">
+          🙋 {{ request.vote_count }}
+        </span>
+      </ng-template>
+      <ng-template #noVotes><span class="text-muted">—</span></ng-template>
+    </ng-template>
 
     <p class="text-center" *ngIf="snackRequests.length === 0">No snack requests found.</p>
     </div>
