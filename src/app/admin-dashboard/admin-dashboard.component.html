@@ -20,59 +20,80 @@
     <!-- Statistics Cards -->
     <div class="stats-container mb-4" *ngIf="showStats">
       <div class="row g-3">
-        <div class="col-md-3">
-          <div class="stat-card stat-pending">
-            <div class="stat-icon">📋</div>
+        <div class="col-6 col-lg-3">
+          <div class="stat-card">
+            <div class="stat-icon">⏳</div>
             <div class="stat-content">
-              <div class="stat-value">{{ stats.totalPending }}</div>
-              <div class="stat-label">Pending Requests</div>
+              <div class="stat-value">{{ stats.waiting }}</div>
+              <div class="stat-label">Waiting</div>
+              <div class="stat-subtext">{{ stats.oldestWait ? 'Oldest: ' + stats.oldestWait : 'All caught up' }}</div>
             </div>
           </div>
         </div>
-        <div class="col-md-3">
-          <div class="stat-card stat-ordered">
+        <div class="col-6 col-lg-3">
+          <div class="stat-card">
             <div class="stat-icon">✅</div>
             <div class="stat-content">
-              <div class="stat-value">{{ stats.totalOrdered }}</div>
-              <div class="stat-label">Total Ordered</div>
-              <div class="stat-subtext">{{ stats.orderedThisWeek }} this week</div>
+              <div class="stat-value">{{ stats.orderedThisMonth }}</div>
+              <div class="stat-label">Ordered this month</div>
+              <div class="stat-subtext">
+                <span *ngIf="stats.orderedThisMonth !== stats.orderedLastMonth" class="trend"
+                      [class.up]="stats.orderedThisMonth > stats.orderedLastMonth">
+                  {{ stats.orderedThisMonth > stats.orderedLastMonth ? '↑' : '↓' }}
+                </span>
+                {{ stats.orderedLastMonth }} last month
+              </div>
             </div>
           </div>
         </div>
-        <div class="col-md-3">
-          <div class="stat-card stat-keephand">
-            <div class="stat-icon">🔖</div>
-            <div class="stat-content">
-              <div class="stat-value">{{ stats.totalKeepOnHand }}</div>
-              <div class="stat-label">Keep on Hand</div>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-3">
-          <div class="stat-card stat-avg">
+        <div class="col-6 col-lg-3">
+          <div class="stat-card">
             <div class="stat-icon">⏱️</div>
             <div class="stat-content">
-              <div class="stat-value">{{ stats.avgDaysToOrder }}</div>
-              <div class="stat-label">Avg Days to Order</div>
+              <div class="stat-value">{{ stats.typicalWaitDays === null ? '–' : stats.typicalWaitDays }}<span *ngIf="stats.typicalWaitDays !== null" class="stat-unit">{{ stats.typicalWaitDays === 1 ? 'day' : 'days' }}</span></div>
+              <div class="stat-label">Typical wait</div>
+              <div class="stat-subtext" *ngIf="stats.typicalWaitBasis">{{ stats.typicalWaitBasis }}</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="stat-card">
+            <div class="stat-icon">🙋</div>
+            <div class="stat-content">
+              <div class="stat-value">{{ stats.waitingVotes }}</div>
+              <div class="stat-label">Me too votes</div>
+              <div class="stat-subtext">on {{ stats.votedRequests }} waiting {{ stats.votedRequests === 1 ? 'item' : 'items' }}</div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Top Items Row -->
+      <!-- Top Items Row: these follow the date filter -->
       <div class="row g-3 mt-2">
         <div class="col-md-6">
           <div class="stat-card stat-list">
-            <h6>🔥 Top Requested Snacks</h6>
-            <ng-container *ngTemplateOutlet="barList; context: { items: visibleTopSnacks }"></ng-container>
-            <button *ngIf="stats.topSnacks.length > collapsedSnackCount" class="bar-more" (click)="showAllSnacks = !showAllSnacks">
-              {{ showAllSnacks ? 'Show top ' + collapsedSnackCount : 'Show top ' + stats.topSnacks.length }}
+            <div class="stat-list-head">
+              <h6>🔥 Top Requested</h6>
+              <span class="stat-range">{{ statsRangeLabel }}</span>
+            </div>
+            <div class="view-switch type-switch" role="group" aria-label="Item type">
+              <button *ngFor="let t of topTypes" type="button" [class.active]="topType === t.type"
+                      [attr.aria-pressed]="topType === t.type" (click)="topType = t.type; showAllSnacks = false">
+                {{ t.label }}
+              </button>
+            </div>
+            <ng-container *ngTemplateOutlet="barList; context: { items: visibleTopItems }"></ng-container>
+            <button *ngIf="topItems.length > collapsedSnackCount" class="bar-more" (click)="showAllSnacks = !showAllSnacks">
+              {{ showAllSnacks ? 'Show top ' + collapsedSnackCount : 'Show top ' + topItems.length }}
             </button>
           </div>
         </div>
         <div class="col-md-6">
           <div class="stat-card stat-list">
-            <h6>👥 Most Active Requesters</h6>
+            <div class="stat-list-head">
+              <h6>👥 Most Active Requesters</h6>
+              <span class="stat-range">{{ statsRangeLabel }}</span>
+            </div>
             <ng-container *ngTemplateOutlet="barList; context: { items: stats.topUsers }"></ng-container>
           </div>
         </div>
@@ -85,7 +106,7 @@
             <span class="bar-rank" [class.medal]="i < 3">{{ i < 3 ? medals[i] : i + 1 }}</span>
             <div class="bar-body">
               <div class="bar-head">
-                <span class="bar-name">{{ item.name }}</span>
+                <span class="bar-name"><span *ngIf="item.icon" class="bar-icon" aria-hidden="true">{{ item.icon }}</span>{{ item.name }}</span>
                 <span class="bar-count">{{ item.count }}</span>
               </div>
               <div class="bar-track">
@@ -94,7 +115,7 @@
               <div *ngIf="item.variants?.length" class="bar-variants">{{ item.variants.join(', ') }}</div>
             </div>
           </li>
-          <li *ngIf="!items.length" class="text-muted">No data yet</li>
+          <li *ngIf="!items.length" class="text-muted">Nothing in this range</li>
         </ol>
       </ng-template>
     </div>

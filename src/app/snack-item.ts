@@ -53,7 +53,7 @@ const ITEM_ICONS: [RegExp, string][] = [
   [/napkin|paper towel|tissue/, '🧻']
 ];
 
-function iconFor(name: string, fallback: string): string {
+export function iconFor(name: string, fallback: string): string {
   const lower = name.toLowerCase();
   const match = ITEM_ICONS.find(([pattern]) => pattern.test(lower));
   return match ? match[1] : fallback;

@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { SnackRequestService } from '../snack-request.service';
 import { SnackRequest } from '../snack-request';
-import { requestItemText } from '../snack-item';
+import { iconFor, requestItemText } from '../snack-item';
 import { AuthService } from '../auth.service';
 import { User } from '../user';
 import { ToastService } from '../toast.service';
@@ -10,15 +10,44 @@ import { launchConfetti } from '../confetti';
 import { forkJoin } from 'rxjs';
 import Fuse from 'fuse.js';
 
+type ItemType = 'snack' | 'drink' | 'misc';
+
+interface RankedItem {
+  name: string;
+  count: number;
+  icon?: string;
+  variants?: string[];
+}
+
 interface Stats {
-  totalPending: number;
-  totalOrdered: number;
-  totalKeepOnHand: number;
-  orderedThisWeek: number;
+  waiting: number;
+  oldestWait: string;          // e.g. "3 weeks", or '' when nothing is waiting
   orderedThisMonth: number;
-  topSnacks: {name: string, count: number, variants?: string[]}[];
-  topUsers: {name: string, count: number}[];
-  avgDaysToOrder: number;
+  orderedLastMonth: number;
+  typicalWaitDays: number | null;
+  typicalWaitBasis: string;    // which orders the typical wait is based on
+  waitingVotes: number;
+  votedRequests: number;
+  topItems: Record<ItemType, RankedItem[]>;
+  topUsers: RankedItem[];
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const TYPE_ICONS: Record<ItemType, string> = { snack: '🍿', drink: '🥤', misc: '📦' };
+
+// "today", "5 days", "3 weeks", "2 months"
+function durationText(days: number): string {
+  if (days < 1) return 'today';
+  if (days < 14) return `${Math.floor(days)} ${Math.floor(days) === 1 ? 'day' : 'days'}`;
+  if (days < 60) return `${Math.floor(days / 7)} weeks`;
+  return `${Math.floor(days / 30)} months`;
+}
+
+function median(values: number[]): number | null {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 @Component({
@@ -58,13 +87,28 @@ export class AdminDashboardComponent implements OnInit {
   activeTab: 'pending' | 'ordered' | 'keepOnHand' | 'users' = 'pending';
   showStats = true;
 
-  // Stats bar lists: top snacks show 5 until expanded, so both cards stay the same height
+  // Stats bar lists: top items show 5 until expanded, so both cards stay the same height
   readonly medals = ['🥇', '🥈', '🥉'];
   readonly collapsedSnackCount = 5;
   showAllSnacks = false;
+  topType: ItemType = 'snack';
+  readonly topTypes: { type: ItemType, label: string }[] = [
+    { type: 'snack', label: 'Snacks' },
+    { type: 'drink', label: 'Drinks' },
+    { type: 'misc', label: 'Misc' }
+  ];
 
-  get visibleTopSnacks() {
-    return this.showAllSnacks ? this.stats.topSnacks : this.stats.topSnacks.slice(0, this.collapsedSnackCount);
+  get topItems(): RankedItem[] {
+    return this.stats.topItems[this.topType];
+  }
+
+  get visibleTopItems(): RankedItem[] {
+    return this.showAllSnacks ? this.topItems : this.topItems.slice(0, this.collapsedSnackCount);
+  }
+
+  // Shown on the Top Requested and Most Active cards, which follow the date filter
+  get statsRangeLabel(): string {
+    return this.dateFilter === 'week' ? 'Last 7 days' : this.dateFilter === 'month' ? 'Last 30 days' : 'All time';
   }
   // Each entry is one "mark ordered" action (one request, a shopping list line, or a bulk selection)
   undoStack: SnackRequest[][] = [];
@@ -75,14 +119,16 @@ export class AdminDashboardComponent implements OnInit {
   
   // Statistics
   stats: Stats = {
-    totalPending: 0,
-    totalOrdered: 0,
-    totalKeepOnHand: 0,
-    orderedThisWeek: 0,
+    waiting: 0,
+    oldestWait: '',
     orderedThisMonth: 0,
-    topSnacks: [],
-    topUsers: [],
-    avgDaysToOrder: 0
+    orderedLastMonth: 0,
+    typicalWaitDays: null,
+    typicalWaitBasis: '',
+    waitingVotes: 0,
+    votedRequests: 0,
+    topItems: { snack: [], drink: [], misc: [] },
+    topUsers: []
   };
 
   // User Management
@@ -132,24 +178,45 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   calculateStats() {
-    this.stats.totalPending = this.snackRequests.length;
-    this.stats.totalOrdered = this.orderedRequests.length;
-    this.stats.totalKeepOnHand = this.keepOnHand.length;
-    
     const now = new Date();
-    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    
-    this.stats.orderedThisWeek = this.orderedRequests.filter(r => 
-      r.ordered_at && new Date(r.ordered_at) >= weekAgo
-    ).length;
-    
-    this.stats.orderedThisMonth = this.orderedRequests.filter(r => 
-      r.ordered_at && new Date(r.ordered_at) >= monthAgo
-    ).length;
-    
-    // Top snacks with enhanced fuzzy matching
-    const snackCounts: {[key: string]: {count: number, variants: string[]}} = {};
+    const time = (date: string | undefined) => date ? new Date(date).getTime() : NaN;
+
+    // Waiting: how many, and how long the oldest one has waited
+    this.stats.waiting = this.snackRequests.length;
+    const oldest = Math.min(...this.snackRequests.map(r => time(r.created_at)).filter(t => !isNaN(t)));
+    this.stats.oldestWait = isFinite(oldest) ? durationText((now.getTime() - oldest) / DAY_MS) : '';
+
+    // Ordered this calendar month, next to last month for comparison
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime();
+    const orderedTimes = this.orderedRequests.map(r => time(r.ordered_at)).filter(t => !isNaN(t));
+    this.stats.orderedThisMonth = orderedTimes.filter(t => t >= monthStart).length;
+    this.stats.orderedLastMonth = orderedTimes.filter(t => t >= lastMonthStart && t < monthStart).length;
+
+    // Typical wait: the median days from request to order over the last 90 days,
+    // so a few very old requests don't drag it up the way an average would
+    const waits = (since: number) => this.orderedRequests
+      .filter(r => time(r.ordered_at) >= since && !isNaN(time(r.created_at)))
+      .map(r => Math.max(0, (time(r.ordered_at) - time(r.created_at)) / DAY_MS));
+    let recentWaits = waits(now.getTime() - 90 * DAY_MS);
+    this.stats.typicalWaitBasis = `${recentWaits.length} ${recentWaits.length === 1 ? 'order' : 'orders'} in the last 90 days`;
+    if (!recentWaits.length) {
+      recentWaits = waits(0);
+      this.stats.typicalWaitBasis = recentWaits.length ? 'all orders' : '';
+    }
+    const typical = median(recentWaits);
+    this.stats.typicalWaitDays = typical === null ? null : Math.round(typical);
+
+    // Me too votes on what's waiting right now
+    this.stats.waitingVotes = this.snackRequests.reduce((sum, r) => sum + (r.vote_count || 0), 0);
+    this.stats.votedRequests = this.snackRequests.filter(r => (r.vote_count || 0) > 0).length;
+
+    // The ranked lists follow the date filter (by when things were requested)
+    const cutoff = this.dateFilter === 'all' ? 0 : now.getTime() - (this.dateFilter === 'week' ? 7 : 30) * DAY_MS;
+    const inRange = this.allRequests.filter(r => cutoff === 0 || time(r.created_at) >= cutoff);
+
+    // Top items with enhanced fuzzy matching
+    const itemCounts: Record<ItemType, {[key: string]: {count: number, variants: string[]}}> = { snack: {}, drink: {}, misc: {} };
     
     // Normalize string: remove plurals, punctuation, extra spaces
     const normalizeString = (str: string): string => {
@@ -245,57 +312,48 @@ export class AdminDashboardComponent implements OnInit {
       return snack;
     };
     
-    this.allRequests.forEach(r => {
-      if (r.snack) {
-        const category = categorizeSnack(r.snack);
-        if (!snackCounts[category]) {
-          snackCounts[category] = {count: 0, variants: []};
+    const types: ItemType[] = ['snack', 'drink', 'misc'];
+    inRange.forEach(r => {
+      for (const type of types) {
+        const name = (r[type] || '').trim();
+        if (!name) continue;
+        const counts = itemCounts[type];
+        const category = categorizeSnack(name);
+        if (!counts[category]) {
+          counts[category] = {count: 0, variants: []};
         }
-        // Each "Me too" vote counts as another request for the same snack
-        snackCounts[category].count += 1 + (r.vote_count || 0);
-        // Track unique variants (case-insensitive)
-        const lowerVariant = r.snack.toLowerCase();
-        if (!snackCounts[category].variants.some(v => v.toLowerCase() === lowerVariant)) {
-          // Only add as variant if the snack name is different from the category name
-          // This prevents unrelated items from showing as variants
-          if (r.snack.toLowerCase() !== category.toLowerCase()) {
-            snackCounts[category].variants.push(r.snack);
-          }
+        // Each "Me too" vote counts as another request for the same item
+        counts[category].count += 1 + (r.vote_count || 0);
+        // Track unique variants (case-insensitive), skipping ones that just repeat the category name
+        const lowerVariant = name.toLowerCase();
+        if (lowerVariant !== category.toLowerCase() && !counts[category].variants.some(v => v.toLowerCase() === lowerVariant)) {
+          counts[category].variants.push(name);
         }
       }
     });
-    
-    this.stats.topSnacks = Object.entries(snackCounts)
-      .map(([name, {count, variants}]) => ({
-        name, 
-        count, 
-        variants: variants.length > 1 ? variants.slice(0, 3) : undefined
-      }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 10);
-    
+
+    for (const type of types) {
+      this.stats.topItems[type] = Object.entries(itemCounts[type])
+        .map(([name, {count, variants}]) => ({
+          name,
+          count,
+          // The icon comes from the name, or from what people actually typed when the name is a category
+          icon: iconFor([name, ...variants].join(' '), TYPE_ICONS[type]),
+          variants: variants.length > 1 ? variants.slice(0, 3) : undefined
+        }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
+    }
+
     // Top users
     const userCounts: {[key: string]: number} = {};
-    this.allRequests.forEach(r => {
+    inRange.forEach(r => {
       if (r.user_name) userCounts[r.user_name] = (userCounts[r.user_name] || 0) + 1;
     });
     this.stats.topUsers = Object.entries(userCounts)
       .map(([name, count]) => ({name, count}))
       .sort((a, b) => b.count - a.count)
       .slice(0, 5);
-    
-    // Average days to order
-    const orderedWithBothDates = this.orderedRequests.filter(r => 
-      r.created_at && r.ordered_at
-    );
-    if (orderedWithBothDates.length > 0) {
-      const totalDays = orderedWithBothDates.reduce((sum, r) => {
-        const created = new Date(r.created_at!).getTime();
-        const ordered = new Date(r.ordered_at!).getTime();
-        return sum + (ordered - created) / (1000 * 60 * 60 * 24);
-      }, 0);
-      this.stats.avgDaysToOrder = Math.round(totalDays / orderedWithBothDates.length);
-    }
   }
 
   applyFilters() {
@@ -362,6 +420,7 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   onDateFilterChange() {
+    this.calculateStats();
     this.applyFilters();
   }
 
