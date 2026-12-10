@@ -21,6 +21,7 @@ export class AppComponent implements OnInit {
 
   ngOnInit() {
     this.loadPendingRequestCount();
+    this.snackRequestService.pendingChanged.subscribe(() => this.loadPendingRequestCount());
     // Refresh count every 30 seconds if admin is logged in
     setInterval(() => {
       if (this.authService.isAdmin()) {

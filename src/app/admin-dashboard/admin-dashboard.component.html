@@ -160,127 +160,144 @@
 
     <!-- Pending Requests Tab -->
     <div *ngIf="activeTab === 'pending'">
-      <!-- Bulk Actions -->
-      <div class="bulk-actions mb-3" *ngIf="selectedPending.size > 0">
-        <span class="me-3"><strong>{{ selectedPending.size }}</strong> selected</span>
-        <button class="btn btn-sm btn-success me-2" (click)="bulkMarkAsOrdered()">
-          ✓ Mark All as Ordered
-        </button>
-        <button class="btn btn-sm btn-danger" (click)="bulkDelete()">
-          🗑️ Delete Selected
-        </button>
-      </div>
-
-      <div class="action-bar mb-2">
+      <div class="pending-toolbar mb-3">
+        <div class="view-switch" role="group" aria-label="How to show pending requests">
+          <button type="button" [class.active]="pendingView === 'list'" [attr.aria-pressed]="pendingView === 'list'" (click)="setPendingView('list')">🛒 Shopping list</button>
+          <button type="button" [class.active]="pendingView === 'table'" [attr.aria-pressed]="pendingView === 'table'" (click)="setPendingView('table')">📋 All requests</button>
+        </div>
         <button class="btn btn-sm btn-outline-primary" (click)="exportToCsv('pending')">
           📊 Export to CSV
         </button>
       </div>
 
-      <div class="table-container" *ngIf="filteredSnackRequests.length > 0">
-    <!-- Desktop Table View -->
-    <table class="table table-striped">
-          <thead>
-            <tr>
-              <th>
-                <input 
-                  type="checkbox" 
-                  [checked]="selectAllPending"
-                  (change)="toggleSelectAll()">
-              </th>
-              <th (click)="sortBy('user_name', 'pending')" class="sortable">
-                Name {{ getSortIcon('user_name', 'pending') }}
-              </th>
-              <th (click)="sortBy('item', 'pending')" class="sortable">
-                Item {{ getSortIcon('item', 'pending') }}
-              </th>
-              <th>Link</th>
-              <th (click)="sortBy('vote_count', 'pending')" class="sortable" title="Coworkers who tapped Me too">
-                🙋 Votes {{ getSortIcon('vote_count', 'pending') }}
-              </th>
-              <th (click)="sortBy('created_at', 'pending')" class="sortable">
-                Date Requested {{ getSortIcon('created_at', 'pending') }}
-              </th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let request of filteredSnackRequests" 
-                [class.old-request]="isOlderThan(request.created_at, 7)">
-              <td>
-                <input 
-                  type="checkbox" 
-                  [checked]="selectedPending.has(request.id!)"
-                  (change)="toggleSelect(request.id)">
-              </td>
-              <td>{{ request.user_name }}</td>
-              <td class="item-cell"><app-item-label [request]="request"></app-item-label></td>
-              <td>
-                <a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer">
-                  View Link
-                </a>
-              </td>
-              <td>
-                <span *ngIf="request.vote_count; else noVotes" class="badge bg-danger">🙋 {{ request.vote_count }}</span>
-                <ng-template #noVotes><span class="text-muted">—</span></ng-template>
-              </td>
-              <td>
-                {{ request.created_at | date:'shortDate' }}
-                <span class="badge bg-warning text-dark ms-1" *ngIf="isOlderThan(request.created_at, 7)">
-                  Old
-                </span>
-              </td>
-              <td>
-                <button (click)="markAsOrdered(request)" class="btn btn-sm btn-success me-1">
-                  ✓ Ordered
-                </button>
-                <button (click)="deleteRequest(request)" class="btn btn-sm btn-danger">
-                  🗑️
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <!-- Shopping list: one line per item, with everyone who wants it -->
+      <app-shopping-list *ngIf="pendingView === 'list' && filteredSnackRequests.length > 0"
+                         [requests]="filteredSnackRequests" [busy]="busy"
+                         (ordered)="orderShoppingItem($event)"></app-shopping-list>
 
-        <!-- Mobile Card View -->
-        <div class="mobile-card-view">
-          <div *ngFor="let request of filteredSnackRequests" class="request-card">
-            <div class="card-header">
-              <span class="card-title">{{ request.user_name }}</span>
-              <span class="badge bg-warning text-dark" *ngIf="isOlderThan(request.created_at, 7)">Old</span>
-            </div>
-            <div class="card-row">
-              <span class="card-label">Item:</span>
-              <span class="card-value"><app-item-label [request]="request"></app-item-label></span>
-            </div>
-            <div class="card-row" *ngIf="request.link">
-              <span class="card-label">Link:</span>
-              <span class="card-value">
-                <a [href]="request.link" target="_blank" rel="noopener noreferrer">View Link</a>
-              </span>
-            </div>
-            <div class="card-row" *ngIf="request.vote_count">
-              <span class="card-label">Me too:</span>
-              <span class="card-value">🙋 {{ request.vote_count }}</span>
-            </div>
-            <div class="card-row">
-              <span class="card-label">Requested:</span>
-              <span class="card-value">{{ request.created_at | date:'shortDate' }}</span>
-            </div>
-            <div class="card-actions">
-              <button (click)="markAsOrdered(request)" class="btn btn-success">
-                ✓ Mark Ordered
-              </button>
-              <button (click)="deleteRequest(request)" class="btn btn-danger">
-                🗑️ Delete
-              </button>
+      <!-- All requests: the full table, with bulk select -->
+      <ng-container *ngIf="pendingView === 'table'">
+        <!-- Bulk Actions -->
+        <div class="bulk-actions mb-3" *ngIf="selectedPending.size > 0">
+          <span class="me-3"><strong>{{ selectedPending.size }}</strong> selected</span>
+          <button class="btn btn-sm btn-success me-2" (click)="bulkMarkAsOrdered()">
+            ✓ Mark All as Ordered
+          </button>
+          <button class="btn btn-sm btn-danger" (click)="bulkDelete()">
+            🗑️ Delete Selected
+          </button>
+        </div>
+
+        <div class="table-container" *ngIf="filteredSnackRequests.length > 0">
+      <!-- Desktop Table View -->
+      <table class="table table-striped">
+            <thead>
+              <tr>
+                <th>
+                  <input 
+                    type="checkbox" 
+                    [checked]="selectAllPending"
+                    (change)="toggleSelectAll()">
+                </th>
+                <th (click)="sortBy('user_name', 'pending')" class="sortable">
+                  Name {{ getSortIcon('user_name', 'pending') }}
+                </th>
+                <th (click)="sortBy('item', 'pending')" class="sortable">
+                  Item {{ getSortIcon('item', 'pending') }}
+                </th>
+                <th>Link</th>
+                <th (click)="sortBy('vote_count', 'pending')" class="sortable" title="Coworkers who tapped Me too">
+                  🙋 Votes {{ getSortIcon('vote_count', 'pending') }}
+                </th>
+                <th (click)="sortBy('created_at', 'pending')" class="sortable">
+                  Date Requested {{ getSortIcon('created_at', 'pending') }}
+                </th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let request of filteredSnackRequests" 
+                  [class.old-request]="isOlderThan(request.created_at, 7)">
+                <td>
+                  <input 
+                    type="checkbox" 
+                    [checked]="selectedPending.has(request.id!)"
+                    (change)="toggleSelect(request.id)">
+                </td>
+                <td>{{ request.user_name }}</td>
+                <td class="item-cell"><app-item-label [request]="request"></app-item-label></td>
+                <td>
+                  <a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer">
+                    View Link
+                  </a>
+                </td>
+                <td>
+                  <span *ngIf="request.vote_count; else noVotes" class="badge bg-danger">🙋 {{ request.vote_count }}</span>
+                  <ng-template #noVotes><span class="text-muted">—</span></ng-template>
+                </td>
+                <td>
+                  {{ request.created_at | date:'shortDate' }}
+                  <span class="badge bg-warning text-dark ms-1" *ngIf="isOlderThan(request.created_at, 7)">
+                    Old
+                  </span>
+                </td>
+                <td>
+                  <button (click)="markAsOrdered(request)" class="btn btn-sm btn-success me-1">
+                    ✓ Ordered
+                  </button>
+                  <button (click)="deleteRequest(request)" class="btn btn-sm btn-danger">
+                    🗑️
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Mobile Card View -->
+          <div class="mobile-card-view">
+            <div *ngFor="let request of filteredSnackRequests" class="request-card">
+              <div class="card-header">
+                <span class="card-title">{{ request.user_name }}</span>
+                <span class="badge bg-warning text-dark" *ngIf="isOlderThan(request.created_at, 7)">Old</span>
+              </div>
+              <div class="card-row">
+                <span class="card-label">Item:</span>
+                <span class="card-value"><app-item-label [request]="request"></app-item-label></span>
+              </div>
+              <div class="card-row" *ngIf="request.link">
+                <span class="card-label">Link:</span>
+                <span class="card-value">
+                  <a [href]="request.link" target="_blank" rel="noopener noreferrer">View Link</a>
+                </span>
+              </div>
+              <div class="card-row" *ngIf="request.vote_count">
+                <span class="card-label">Me too:</span>
+                <span class="card-value">🙋 {{ request.vote_count }}</span>
+              </div>
+              <div class="card-row">
+                <span class="card-label">Requested:</span>
+                <span class="card-value">{{ request.created_at | date:'shortDate' }}</span>
+              </div>
+              <div class="card-actions">
+                <button (click)="markAsOrdered(request)" class="btn btn-success">
+                  ✓ Mark Ordered
+                </button>
+                <button (click)="deleteRequest(request)" class="btn btn-danger">
+                  🗑️ Delete
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </ng-container>
       <div *ngIf="filteredSnackRequests.length === 0" class="empty-state">
-        <app-butter mode="float" [size]="56"></app-butter>
-        <p class="mt-2">🎉 No pending requests!</p>
+        <ng-container *ngIf="snackRequests.length === 0; else noMatches">
+          <app-butter mode="bounce" [size]="88"></app-butter>
+          <p class="caught-up">All caught up</p>
+        </ng-container>
+        <ng-template #noMatches>
+          <p class="mt-2">No pending requests match.</p>
+        </ng-template>
       </div>
     </div>
 
@@ -607,7 +624,7 @@
                  class="form-control" 
                  id="newPassword" 
                  [(ngModel)]="newPassword" 
-                 placeholder="Enter new password">
+                 placeholder="At least 6 characters">
         </div>
       </div>
       <div class="modal-footer">

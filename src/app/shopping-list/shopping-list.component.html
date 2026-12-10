@@ -1,0 +1,30 @@
+<div class="shop-head">
+  <span class="shop-count">{{ items.length }} {{ items.length === 1 ? 'item' : 'items' }} to buy</span>
+  <button type="button" class="btn btn-sm btn-outline-light" (click)="copyList()" [disabled]="!items.length">📋 Copy list</button>
+</div>
+
+<ul class="shop-list" *ngIf="items.length">
+  <li *ngFor="let item of items; trackBy: trackByKey" class="shop-row">
+    <div class="shop-main">
+      <div class="shop-item">
+        <app-item-label [request]="item.sample"></app-item-label>
+        <span *ngIf="item.requests.length > 1" class="shop-qty">×{{ item.requests.length }}</span>
+        <span *ngIf="item.votes" class="shop-votes" [title]="item.votes + ' Me too ' + (item.votes === 1 ? 'vote' : 'votes')">🙋 +{{ item.votes }}</span>
+      </div>
+      <div class="shop-meta">
+        {{ item.people.join(', ') }}
+        <span class="shop-dot">·</span>
+        <span [title]="'Oldest request: ' + (item.oldest | date:'medium')">since {{ item.oldest | date:'MMM d' }}</span>
+        <a *ngIf="item.link" [href]="item.link" target="_blank" rel="noopener noreferrer" class="shop-link">· Link ↗</a>
+      </div>
+    </div>
+    <button type="button" class="btn btn-sm btn-success shop-ordered" [disabled]="busy" (click)="ordered.emit(item)"
+            [title]="item.requests.length > 1 ? 'Mark all ' + item.requests.length + ' requests ordered' : 'Mark ordered'">
+      ✓ Ordered<span *ngIf="item.requests.length > 1"> ({{ item.requests.length }})</span>
+    </button>
+  </li>
+</ul>
+
+<p *ngIf="skippedBlank" class="shop-note">
+  {{ skippedBlank }} blank {{ skippedBlank === 1 ? 'request is' : 'requests are' }} only in All requests.
+</p>

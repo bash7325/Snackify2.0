@@ -7,6 +7,8 @@ import { SnackRequest } from '../snack-request';
 import { User } from '../user'; //I probably dont need this anymore
 import { launchConfetti } from '../confetti';
 import { timeAgo, toTime } from '../time-ago';
+import { requestItemText } from '../snack-item';
+import { ToastService } from '../toast.service';
 
 @Component({
   selector: 'app-request-form',
@@ -34,7 +36,8 @@ export class RequestFormComponent implements OnInit {
     private formBuilder: FormBuilder,
     private snackRequestService: SnackRequestService,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private toastService: ToastService
   ) {
     this.requestForm = this.formBuilder.group({
       type: ['snack'], 
@@ -79,19 +82,25 @@ export class RequestFormComponent implements OnInit {
     }
   }
 
-  cancelRequest(request: SnackRequest) {
-    if (confirm('Are you sure you want to cancel this request?')) {
-      this.snackRequestService.deleteRequest(request.id!).subscribe({
-        next: () => {
-          this.loadUserRequests();
-          alert('Request canceled successfully');
-        },
-        error: (error) => {
-          console.error('Error canceling request:', error);
-          alert('Failed to cancel request');
-        }
-      });
-    }
+  async cancelRequest(request: SnackRequest) {
+    const ok = await this.toastService.confirm({
+      title: 'Cancel this request?',
+      message: requestItemText(request) || undefined,
+      confirmLabel: 'Cancel Request',
+      danger: true
+    });
+    if (!ok) return;
+
+    this.snackRequestService.deleteRequest(request.id!).subscribe({
+      next: () => {
+        this.loadUserRequests();
+        this.toastService.success('Request canceled');
+      },
+      error: (error) => {
+        console.error('Error canceling request:', error);
+        this.toastService.error("Couldn't cancel the request");
+      }
+    });
   }
 
   get visibleOrdered(): SnackRequest[] {
@@ -137,7 +146,7 @@ export class RequestFormComponent implements OnInit {
       error: (error) => {
         this.reorderingId = null;
         console.error('Error reordering request:', error);
-        alert('Failed to reorder item');
+        this.toastService.error("Couldn't reorder that");
       }
     });
   }

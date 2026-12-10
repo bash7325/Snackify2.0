@@ -4,6 +4,10 @@ import { SnackRequest } from '../snack-request';
 import { requestItemText } from '../snack-item';
 import { AuthService } from '../auth.service';
 import { User } from '../user';
+import { ToastService } from '../toast.service';
+import { ShoppingItem } from '../shopping-list/shopping-list.component';
+import { launchConfetti } from '../confetti';
+import { forkJoin } from 'rxjs';
 import Fuse from 'fuse.js';
 
 interface Stats {
@@ -62,7 +66,12 @@ export class AdminDashboardComponent implements OnInit {
   get visibleTopSnacks() {
     return this.showAllSnacks ? this.stats.topSnacks : this.stats.topSnacks.slice(0, this.collapsedSnackCount);
   }
-  undoStack: {request: SnackRequest, action: string}[] = [];
+  // Each entry is one "mark ordered" action (one request, a shopping list line, or a bulk selection)
+  undoStack: SnackRequest[][] = [];
+
+  // Pending tab: the grouped shopping list or the full table. Remembered between visits.
+  pendingView: 'list' | 'table' = localStorage.getItem('adminPendingView') === 'table' ? 'table' : 'list';
+  busy = false;
   
   // Statistics
   stats: Stats = {
@@ -85,15 +94,24 @@ export class AdminDashboardComponent implements OnInit {
 
   constructor(
     private snackRequestService: SnackRequestService,
-    private authService: AuthService
+    private authService: AuthService,
+    private toastService: ToastService
   ) {}
+
+  setPendingView(view: 'list' | 'table') {
+    this.pendingView = view;
+    localStorage.setItem('adminPendingView', view);
+  }
 
   ngOnInit() {
     this.loadData();
   }
 
   loadData() {
-    this.loading = true;
+    // Only the first load shows the spinner; later refreshes keep the page in place
+    if (this.allRequests.length === 0) {
+      this.loading = true;
+    }
     this.snackRequestService.getRequests().subscribe({
       next: (requests: SnackRequest[]) => {
         this.allRequests = requests;
@@ -104,6 +122,7 @@ export class AdminDashboardComponent implements OnInit {
         this.calculateStats();
         this.applyFilters();
         this.loading = false;
+        this.snackRequestService.pendingChanged.next();
       },
       error: (error) => {
         this.loading = false;
@@ -387,52 +406,46 @@ export class AdminDashboardComponent implements OnInit {
     this.selectAllPending = this.selectedPending.size === this.filteredSnackRequests.length;
   }
 
-  bulkMarkAsOrdered() {
-    if (this.selectedPending.size === 0) return;
-    
-    if (!confirm(`Mark ${this.selectedPending.size} requests as ordered?`)) return;
-    
-    const ids = Array.from(this.selectedPending);
-    let completed = 0;
-    
-    ids.forEach(id => {
-      const request = this.snackRequests.find(r => r.id === id);
-      if (request) {
-        this.snackRequestService.updateRequestStatus(id, true).subscribe({
-          next: () => {
-            completed++;
-            if (completed === ids.length) {
-              this.selectedPending.clear();
-              this.selectAllPending = false;
-              this.loadData();
-            }
-          },
-          error: (err) => console.error('Error updating request:', err)
-        });
-      }
+  async bulkMarkAsOrdered() {
+    const count = this.selectedPending.size;
+    if (count === 0) return;
+
+    const ok = await this.toastService.confirm({
+      title: `Mark ${count} ${count === 1 ? 'request' : 'requests'} ordered?`,
+      confirmLabel: 'Mark ordered'
     });
+    if (!ok) return;
+
+    const requests = this.snackRequests.filter(r => r.id !== undefined && this.selectedPending.has(r.id));
+    this.selectedPending.clear();
+    this.selectAllPending = false;
+    this.markOrdered(requests, `${requests.length} ${requests.length === 1 ? 'request' : 'requests'} marked ordered`);
   }
 
-  bulkDelete() {
-    if (this.selectedPending.size === 0) return;
-    
-    if (!confirm(`Delete ${this.selectedPending.size} requests?`)) return;
-    
+  async bulkDelete() {
     const ids = Array.from(this.selectedPending);
-    let completed = 0;
-    
-    ids.forEach(id => {
-      this.snackRequestService.deleteRequest(id).subscribe({
-        next: () => {
-          completed++;
-          if (completed === ids.length) {
-            this.selectedPending.clear();
-            this.selectAllPending = false;
-            this.loadData();
-          }
-        },
-        error: (err) => console.error('Error deleting request:', err)
-      });
+    if (ids.length === 0) return;
+
+    const ok = await this.toastService.confirm({
+      title: `Delete ${ids.length} ${ids.length === 1 ? 'request' : 'requests'}?`,
+      message: "This can't be undone.",
+      confirmLabel: 'Delete',
+      danger: true
+    });
+    if (!ok) return;
+
+    forkJoin(ids.map(id => this.snackRequestService.deleteRequest(id))).subscribe({
+      next: () => {
+        this.selectedPending.clear();
+        this.selectAllPending = false;
+        this.toastService.success(`${ids.length} ${ids.length === 1 ? 'request' : 'requests'} deleted`);
+        this.loadData();
+      },
+      error: (err) => {
+        console.error('Error deleting requests:', err);
+        this.toastService.error("Couldn't delete all of them");
+        this.loadData();
+      }
     });
   }
 
@@ -453,7 +466,7 @@ export class AdminDashboardComponent implements OnInit {
     }
     
     if (data.length === 0) {
-      alert('No data to export');
+      this.toastService.info('Nothing to export');
       return;
     }
     
@@ -482,31 +495,55 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   markAsOrdered(request: SnackRequest) {
-    if (request.id !== undefined) {
-      this.snackRequestService.updateRequestStatus(request.id, true).subscribe({
-        next: () => {
-          this.undoStack.push({request: {...request}, action: 'ordered'});
-          if (this.undoStack.length > 10) this.undoStack.shift();
-          this.loadData();
-        },
-        error: (error) => {
-          console.error('Error updating request:', error);
-          alert('Failed to mark as ordered');
+    this.markOrdered([request], `${requestItemText(request) || 'Request'} marked ordered`);
+  }
+
+  // A shopping list line: every request for that item at once
+  orderShoppingItem(item: ShoppingItem) {
+    const qty = item.requests.length > 1 ? ` ×${item.requests.length}` : '';
+    this.markOrdered(item.requests, `${item.name}${qty} marked ordered`);
+  }
+
+  // Marks requests ordered, offers Undo, and cheers when that empties the Pending list
+  private markOrdered(requests: SnackRequest[], message: string) {
+    const ids = requests.map(r => r.id).filter((id): id is number => id !== undefined);
+    if (ids.length === 0 || this.busy) return;
+
+    this.busy = true;
+    forkJoin(ids.map(id => this.snackRequestService.updateRequestStatus(id, true))).subscribe({
+      next: () => {
+        this.busy = false;
+        const batch = requests.map(r => ({ ...r }));
+        this.undoStack.push(batch);
+        if (this.undoStack.length > 10) this.undoStack.shift();
+
+        const caughtUp = this.snackRequests.every(r => r.id !== undefined && ids.includes(r.id));
+        if (caughtUp) {
+          launchConfetti();
         }
-      });
-    }
+        this.toastService.success(message, { label: 'Undo', run: () => this.undoBatch(batch) });
+        this.loadData();
+      },
+      error: (error) => {
+        this.busy = false;
+        console.error('Error updating request:', error);
+        this.toastService.error("Couldn't mark that ordered");
+        this.loadData();
+      }
+    });
   }
 
   markKeepOnHand(request: SnackRequest) {
     if (request.keep_on_hand === 1) return;
-  
+
     this.snackRequestService.updateKeepOnHandStatus(request.id!, true).subscribe({
       next: () => {
+        this.toastService.success(`${requestItemText(request) || 'Item'} added to Keep on Hand`);
         this.loadData();
       },
       error: (error) => {
         console.error('Error updating keep on hand status:', error);
-        alert('Failed to mark as keep on hand');
+        this.toastService.error("Couldn't add it to Keep on Hand");
       }
     });
   }
@@ -514,44 +551,61 @@ export class AdminDashboardComponent implements OnInit {
   markNotKeepOnHand(request: SnackRequest) {
     this.snackRequestService.updateKeepOnHandStatus(request.id!, false).subscribe({
       next: () => {
+        this.toastService.success(`${requestItemText(request) || 'Item'} removed from Keep on Hand`);
         this.loadData();
       },
       error: (error) => {
         console.error('Error updating keep on hand status:', error);
-        alert('Failed to remove from keep on hand');
+        this.toastService.error("Couldn't remove it from Keep on Hand");
       }
     });
   }
 
-  deleteRequest(request: SnackRequest) {
-    if (confirm('Are you sure you want to delete this request?')) { 
-      this.snackRequestService.deleteRequest(request.id!).subscribe({
-        next: () => {
-          this.loadData();
-        },
-        error: (error) => {
-          console.error('Error deleting request:', error);
-          alert('Failed to delete request');
-        }
-      });
+  async deleteRequest(request: SnackRequest) {
+    const item = requestItemText(request);
+    const ok = await this.toastService.confirm({
+      title: 'Delete this request?',
+      message: `${item || 'Blank request'}${request.user_name ? ' from ' + request.user_name : ''}. This can't be undone.`,
+      confirmLabel: 'Delete',
+      danger: true
+    });
+    if (!ok) return;
+
+    this.snackRequestService.deleteRequest(request.id!).subscribe({
+      next: () => {
+        this.toastService.success('Request deleted');
+        this.loadData();
+      },
+      error: (error) => {
+        console.error('Error deleting request:', error);
+        this.toastService.error("Couldn't delete the request");
+      }
+    });
+  }
+
+  // The toolbar's Undo button: reverses the most recent "mark ordered"
+  undo() {
+    const last = this.undoStack[this.undoStack.length - 1];
+    if (last) {
+      this.undoBatch(last);
     }
   }
 
-  undo() {
-    const lastAction = this.undoStack.pop();
-    if (!lastAction) return;
-    
-    if (lastAction.action === 'ordered' && lastAction.request.id) {
-      this.snackRequestService.updateRequestStatus(lastAction.request.id, false).subscribe({
-        next: () => {
-          this.loadData();
-        },
-        error: (err) => {
-          console.error('Error undoing action:', err);
-          alert('Failed to undo action');
-        }
-      });
-    }
+  private undoBatch(batch: SnackRequest[]) {
+    this.undoStack = this.undoStack.filter(b => b !== batch);
+    const ids = batch.map(r => r.id).filter((id): id is number => id !== undefined);
+
+    forkJoin(ids.map(id => this.snackRequestService.updateRequestStatus(id, false))).subscribe({
+      next: () => {
+        this.toastService.info(ids.length === 1 ? 'Moved back to Pending' : `${ids.length} moved back to Pending`);
+        this.loadData();
+      },
+      error: (err) => {
+        console.error('Error undoing action:', err);
+        this.toastService.error("Couldn't undo that");
+        this.loadData();
+      }
+    });
   }
 
   getSortIcon(column: string, table: 'pending' | 'ordered'): string {
@@ -601,11 +655,11 @@ export class AdminDashboardComponent implements OnInit {
       next: () => {
         this.editingUser = null;
         this.loadUsers();
-        alert('User updated successfully');
+        this.toastService.success('User updated');
       },
       error: (err) => {
         console.error('Error updating user:', err);
-        alert('Failed to update user');
+        this.toastService.error("Couldn't update the user");
       }
     });
   }
@@ -622,20 +676,21 @@ export class AdminDashboardComponent implements OnInit {
   resetPassword() {
     if (!this.resettingPasswordUser || !this.newPassword) return;
     
-    if (this.newPassword.length < 4) {
-      alert('Password must be at least 4 characters');
+    // Same minimum as signing up
+    if (this.newPassword.length < 6) {
+      this.toastService.error('Password must be at least 6 characters');
       return;
     }
 
     this.authService.resetUserPassword(this.resettingPasswordUser.id!, this.newPassword).subscribe({
       next: () => {
-        alert(`Password reset successfully for ${this.resettingPasswordUser!.name}`);
+        this.toastService.success(`Password reset for ${this.resettingPasswordUser!.name}`);
         this.resettingPasswordUser = null;
         this.newPassword = '';
       },
       error: (err) => {
         console.error('Error resetting password:', err);
-        alert('Failed to reset password');
+        this.toastService.error(err.error?.error || "Couldn't reset the password");
       }
     });
   }
@@ -645,18 +700,24 @@ export class AdminDashboardComponent implements OnInit {
     this.newPassword = '';
   }
 
-  deleteUserConfirm(user: User) {
-    if (confirm(`Are you sure you want to delete user "${user.name}"? This will also delete all their snack requests.`)) {
-      this.authService.deleteUser(user.id!).subscribe({
-        next: () => {
-          this.loadUsers();
-          alert('User deleted successfully');
-        },
-        error: (err) => {
-          console.error('Error deleting user:', err);
-          alert('Failed to delete user');
-        }
-      });
-    }
+  async deleteUserConfirm(user: User) {
+    const ok = await this.toastService.confirm({
+      title: `Delete ${user.name || user.username}?`,
+      message: "This also deletes all of their snack requests. It can't be undone.",
+      confirmLabel: 'Delete user',
+      danger: true
+    });
+    if (!ok) return;
+
+    this.authService.deleteUser(user.id!).subscribe({
+      next: () => {
+        this.loadUsers();
+        this.toastService.success(`${user.name || user.username} deleted`);
+      },
+      error: (err) => {
+        console.error('Error deleting user:', err);
+        this.toastService.error("Couldn't delete the user");
+      }
+    });
   }
 }

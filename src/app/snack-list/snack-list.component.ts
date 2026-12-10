@@ -3,6 +3,7 @@ import { SnackRequestService } from '../snack-request.service';
 import { SnackRequest } from '../snack-request';
 import { AuthService } from '../auth.service';
 import { timeAgo, toTime } from '../time-ago';
+import { ToastService } from '../toast.service';
 
 @Component({
   selector: 'app-snack-list',
@@ -23,7 +24,8 @@ export class SnackListComponent implements OnInit {
 
   constructor(
     private snackRequestService: SnackRequestService,
-    private authService: AuthService
+    private authService: AuthService,
+    private toastService: ToastService
   ) {}
 
   ngOnInit() {
@@ -100,7 +102,7 @@ export class SnackListComponent implements OnInit {
         request.voted_by_me = wasVoted ? 1 : 0;
         request.vote_count = (request.vote_count || 0) + (wasVoted ? 1 : -1);
         this.votingIds.delete(id);
-        alert(error.error?.error || 'Could not save your vote');
+        this.toastService.error(error.error?.error || 'Could not save your vote');
       }
     });
   }

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { SnackRequest, VoteSummary } from './snack-request';
 import { environment } from '../environments/environment';
 
@@ -9,6 +9,9 @@ import { environment } from '../environments/environment';
 })
 export class SnackRequestService {
 private apiUrl = `${environment.apiUrl}/requests`;
+
+  // Fires when the admin dashboard reloads after a change, so the navbar badge can update right away
+  readonly pendingChanged = new Subject<void>();
 
   constructor(private http: HttpClient) { }
 

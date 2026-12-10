@@ -435,8 +435,8 @@ app.put('/api/users/:id/reset-password', requireAuth, requireAdmin, async (req, 
         const userId = req.params.id;
         const { newPassword } = req.body;
 
-        if (!newPassword || newPassword.length < 4) {
-            return res.status(400).json({ error: 'Password must be at least 4 characters' });
+        if (!newPassword || newPassword.length < 6) {
+            return res.status(400).json({ error: 'Password must be at least 6 characters' });
         }
 
         const saltRounds = 10;

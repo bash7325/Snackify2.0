@@ -14,6 +14,8 @@ import { RegisterComponent } from './register/register.component';
 import { SnackListComponent } from './snack-list/snack-list.component';
 import { ItemLabelComponent } from './item-label/item-label.component';
 import { ButterComponent } from './butter/butter.component';
+import { ToastsComponent } from './toasts/toasts.component';
+import { ShoppingListComponent } from './shopping-list/shopping-list.component';
 
 @NgModule({
   declarations: [
@@ -25,7 +27,9 @@ import { ButterComponent } from './butter/butter.component';
     RegisterComponent,
     SnackListComponent,
     ItemLabelComponent,
-    ButterComponent
+    ButterComponent,
+    ToastsComponent,
+    ShoppingListComponent
   ],
   imports: [
     BrowserModule,
