@@ -668,3 +668,9 @@ h3 {
   font-weight: 700;
   color: var(--text-primary);
 }
+
+/* Item links are what the shopper orders from, so they're buttons */
+.link-btn {
+  white-space: nowrap;
+  font-weight: 600;
+}

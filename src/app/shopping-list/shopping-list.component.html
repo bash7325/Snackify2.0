@@ -15,13 +15,24 @@
         {{ item.people.join(', ') }}
         <span class="shop-dot">·</span>
         <span [title]="'Oldest request: ' + (item.oldest | date:'medium')">since {{ item.oldest | date:'MMM d' }}</span>
-        <a *ngIf="item.link" [href]="item.link" target="_blank" rel="noopener noreferrer" class="shop-link">· Link ↗</a>
+        <ng-container *ngFor="let extra of item.links.slice(1); let i = index">
+          <span class="shop-dot">·</span>
+          <a [href]="extra" target="_blank" rel="noopener noreferrer" class="shop-link" (click)="markOpened(extra)">Link {{ i + 2 }} ↗</a>
+        </ng-container>
       </div>
     </div>
-    <button type="button" class="btn btn-sm btn-success shop-ordered" [disabled]="busy" (click)="ordered.emit(item)"
-            [title]="item.requests.length > 1 ? 'Mark all ' + item.requests.length + ' requests ordered' : 'Mark ordered'">
-      ✓ Ordered<span *ngIf="item.requests.length > 1"> ({{ item.requests.length }})</span>
-    </button>
+    <div class="shop-actions">
+      <!-- The shopper orders from this link, so it gets a real button; it changes look once opened -->
+      <a *ngIf="item.links.length" [href]="item.links[0]" target="_blank" rel="noopener noreferrer"
+         class="btn btn-sm btn-warning shop-open" [class.opened]="opened.has(item.links[0])"
+         (click)="markOpened(item.links[0])" [title]="item.links[0]">
+        🔗 {{ opened.has(item.links[0]) ? 'Opened' : 'Open link' }}
+      </a>
+      <button type="button" class="btn btn-sm btn-success shop-ordered" [disabled]="busy" (click)="ordered.emit(item)"
+              [title]="item.requests.length > 1 ? 'Mark all ' + item.requests.length + ' requests ordered' : 'Mark ordered'">
+        ✓ Ordered<span *ngIf="item.requests.length > 1"> ({{ item.requests.length }})</span>
+      </button>
+    </div>
   </li>
 </ul>
 

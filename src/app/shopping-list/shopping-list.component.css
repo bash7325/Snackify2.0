@@ -87,9 +87,30 @@
   text-decoration: underline;
 }
 
-.shop-ordered {
+.shop-actions {
   flex-shrink: 0;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.shop-actions .btn {
   white-space: nowrap;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.shop-open {
+  min-width: 7.5rem;
+}
+
+/* Already opened this visit: still a button, just quieter */
+.shop-open.opened,
+.shop-open.opened:hover:not(:disabled) {
+  background: transparent;
+  border: 1px solid rgba(var(--butter-rgb), 0.6);
+  color: var(--butter);
+  box-shadow: none;
 }
 
 .shop-note {
@@ -105,7 +126,7 @@
     gap: 0.6rem;
   }
 
-  .shop-ordered {
-    width: 100%;
+  .shop-actions .btn {
+    flex: 1;
   }
 }

@@ -227,8 +227,8 @@
                 <td>{{ request.user_name }}</td>
                 <td class="item-cell"><app-item-label [request]="request"></app-item-label></td>
                 <td>
-                  <a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer">
-                    View Link
+                  <a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-warning link-btn">
+                    🔗 Open link
                   </a>
                 </td>
                 <td>
@@ -267,7 +267,7 @@
               <div class="card-row" *ngIf="request.link">
                 <span class="card-label">Link:</span>
                 <span class="card-value">
-                  <a [href]="request.link" target="_blank" rel="noopener noreferrer">View Link</a>
+                  <a [href]="request.link" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-warning link-btn">🔗 Open link</a>
                 </span>
               </div>
               <div class="card-row" *ngIf="request.vote_count">
@@ -334,8 +334,8 @@
               <td>{{ request.user_name }}</td>
               <td class="item-cell"><app-item-label [request]="request"></app-item-label></td>
               <td>
-                <a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer">
-                  View Link
+                <a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-warning link-btn">
+                  🔗 Open link
                 </a>
               </td>
               <td>{{ request.created_at | date:'shortDate' }}</td>
@@ -369,7 +369,7 @@
             <div class="card-row" *ngIf="request.link">
               <span class="card-label">Link:</span>
               <span class="card-value">
-                <a [href]="request.link" target="_blank" rel="noopener noreferrer">View Link</a>
+                <a [href]="request.link" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-warning link-btn">🔗 Open link</a>
               </span>
             </div>
             <div class="card-row">
@@ -422,8 +422,8 @@
               <td>{{ request.user_name }}</td>
               <td class="item-cell"><app-item-label [request]="request"></app-item-label></td>
               <td>
-                <a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer">
-                  View Link
+                <a *ngIf="request.link" href="{{ request.link }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-warning link-btn">
+                  🔗 Open link
                 </a>
               </td>
               <td>
@@ -449,7 +449,7 @@
             <div class="card-row" *ngIf="request.link">
               <span class="card-label">Link:</span>
               <span class="card-value">
-                <a [href]="request.link" target="_blank" rel="noopener noreferrer">View Link</a>
+                <a [href]="request.link" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-warning link-btn">🔗 Open link</a>
               </span>
             </div>
             <div class="card-actions">
