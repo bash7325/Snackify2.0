@@ -23,10 +23,6 @@ function itemKey(request: SnackRequest): string {
     .trim();
 }
 
-// Links opened since the page loaded. Kept outside the component so switching
-// to "All requests" and back doesn't forget them.
-const openedLinks = new Set<string>();
-
 // The admin's Pending tab as a shopping list: one line per item, with everyone who wants it
 @Component({
   selector: 'app-shopping-list',
@@ -39,8 +35,6 @@ export class ShoppingListComponent implements OnChanges {
   @Output() ordered = new EventEmitter<ShoppingItem>();
 
   items: ShoppingItem[] = [];
-  // Links opened this visit, so the shopper can see which ones they have already been to
-  readonly opened = openedLinks;
 
   constructor(private toastService: ToastService) {}
 
@@ -69,10 +63,6 @@ export class ShoppingListComponent implements OnChanges {
     })
     // Most wanted first (requests + Me too votes), then whoever has waited longest
     .sort((a, b) => (b.requests.length + b.votes) - (a.requests.length + a.votes) || this.time(a.oldest) - this.time(b.oldest));
-  }
-
-  markOpened(link: string) {
-    this.opened.add(link);
   }
 
   get skippedBlank(): number {

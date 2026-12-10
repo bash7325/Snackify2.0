@@ -104,15 +104,6 @@
   min-width: 7.5rem;
 }
 
-/* Already opened this visit: still a button, just quieter */
-.shop-open.opened,
-.shop-open.opened:hover:not(:disabled) {
-  background: transparent;
-  border: 1px solid rgba(var(--butter-rgb), 0.6);
-  color: var(--butter);
-  box-shadow: none;
-}
-
 .shop-note {
   margin: 0.75rem 0 0;
   font-size: 0.85rem;
