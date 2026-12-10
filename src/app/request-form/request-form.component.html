@@ -1,12 +1,13 @@
-<div class="container">
-  <h1 class="text-center mt-5">Welcome {{ userName }}</h1>
-  <div class="row justify-content-center">
-    <div class="col-md-6">
-      <form [formGroup]="requestForm" (ngSubmit)="onSubmit()" class="card p-4 mt-5 bounceInUp">
-        <div *ngIf="showSuccessMessage" class="alert alert-success mt-3" role="alert">
+<!-- Form on the left, history on the right on wide screens; stacked on phones -->
+<div class="container request-page" [class.solo]="!userId">
+  <div class="request-form-col">
+      <form [formGroup]="requestForm" (ngSubmit)="onSubmit()" class="card request-card bounceInUp">
+        <p class="welcome">Welcome {{ userName }}</p>
+        <h1 class="request-title">Request Snacks</h1>
+
+        <div *ngIf="showSuccessMessage" class="alert alert-success" role="alert">
           Request submitted successfully!
         </div>
-        <h2 class="text-center mb-4">Request Snacks</h2>
 
         <div class="mb-3">
           <label for="type" class="form-label">Item Type:</label>
@@ -39,11 +40,10 @@
           {{ submitError }}
         </div>
       </form>
-    </div>
   </div>
-</div>
-<div *ngIf="userId" class="container mt-5 mb-5 history">
-  <h3 class="text-center mb-4">Your Snack Request History</h3>
+
+<section *ngIf="userId" class="history" aria-labelledby="history-title">
+  <h2 id="history-title" class="history-title">Your Snack Request History</h2>
 
   <!-- Pending: cards, like the Snack List board -->
   <section class="board-section" *ngIf="pendingRequests.length">
@@ -115,4 +115,5 @@
     <app-butter mode="float" [size]="56"></app-butter>
     <p class="mt-2">You have not made any requests yet.</p>
   </div>
+</section>
 </div>

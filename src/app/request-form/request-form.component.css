@@ -1,17 +1,45 @@
-h1 {
-  margin-bottom: 2rem;
-  animation: fadeIn 0.6s ease-in;
-  color: var(--text-primary);
+/* Page layout: form and history stacked on phones, side by side on wide screens */
+.request-page {
+  padding-top: 1.5rem;
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.card {
-  max-width: 600px;
-  margin: 0 auto 2rem auto;
+.request-form-col {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+@media (min-width: 992px) {
+  .request-page:not(.solo) {
+    grid-template-columns: 360px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  /* The form stays in view while the history scrolls */
+  .request-page:not(.solo) .request-form-col {
+    position: sticky;
+    top: 6rem;
+    max-width: none;
+  }
+}
+
+.request-card {
+  padding: 1.5rem;
   animation: slideIn 0.5s ease-out;
 }
 
-h2 {
-  margin-bottom: 2rem;
+.welcome {
+  margin: 0;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.request-title {
+  font-size: 1.75rem;
+  margin: 0 0 1.25rem;
   color: var(--text-primary);
 }
 
@@ -52,18 +80,25 @@ h2 {
 }
 
 .alert {
-  margin-top: 1.5rem;
+  margin: 0 0 1rem;
   border-radius: 8px;
   animation: fadeIn 0.3s ease-in;
 }
 
 /* Request history section */
-h3 {
-  color: var(--text-primary) !important;
-  margin-top: 3rem;
-  margin-bottom: 1.5rem;
-  text-align: center;
-  font-weight: 600;
+.history-title {
+  font-size: 1.5rem;
+  margin: 0 0 1.25rem;
+  color: var(--text-primary);
+}
+
+/* Less space under each history section than on the Snack List */
+.history .board-section {
+  margin-bottom: 2rem;
+}
+
+.history .board-section:last-child {
+  margin-bottom: 0;
 }
 
 .text-center p {
@@ -107,10 +142,4 @@ h3 {
   font-size: 0.85rem;
   padding: 0.35em 0.65em;
   font-weight: 600;
-}
-
-@media (max-width: 768px) {
-  .card {
-    margin: 0 0.5rem 2rem 0.5rem;
-  }
 }
